@@ -222,7 +222,7 @@ router.get('/hotels/:hotelId/queue', async (req, res) => {
   const hotel = await ownedHotel(req.account.accountId, req.params.hotelId);
   if (!hotel) return res.status(404).json({ error: 'not found' });
   const { rows } = await query(
-    `SELECT m.*, c.guest_session, c.guest_language, c.channel
+    `SELECT m.*, c.guest_session, c.guest_language, c.channel, c.ai_paused
      FROM messages m
      JOIN conversations c ON c.id = m.conversation_id
      WHERE c.hotel_id = $1 AND m.role = 'guest'
@@ -305,7 +305,13 @@ router.get('/conversations/:conversationId/messages', async (req, res) => {
      ORDER BY m.created_at ASC`,
     [req.params.conversationId, req.account.accountId]
   );
-  res.json({ messages: rows });
+  const { rows: convRows } = await query(
+    `SELECT c.ai_paused, c.guest_session FROM conversations c
+     JOIN hotels h ON h.id = c.hotel_id
+     WHERE c.id = $1 AND h.account_id = $2`,
+    [req.params.conversationId, req.account.accountId]
+  );
+  res.json({ messages: rows, aiPaused: convRows[0]?.ai_paused || false, guestSession: convRows[0]?.guest_session || null });
 });
 
 // POST /dashboard/conversations/:conversationId/reply — lets staff type
@@ -344,6 +350,24 @@ router.post('/conversations/:conversationId/reply', async (req, res) => {
   await query('UPDATE conversations SET updated_at = NOW() WHERE id = $1', [req.params.conversationId]);
 
   res.json({ ok: true, sentText: translated });
+});
+
+// POST /dashboard/conversations/:conversationId/resume-ai — explicit action
+// to hand a conversation back to the AI after a human took over. Kept
+// separate from "mark resolved" (dismiss) deliberately: those are different
+// decisions — a manager might resolve an item in the queue while still
+// wanting to finish the conversation manually, or resume the AI without
+// formally closing anything out.
+router.post('/conversations/:conversationId/resume-ai', async (req, res) => {
+  const { rows } = await query(
+    `UPDATE conversations c SET ai_paused = FALSE
+     FROM hotels h
+     WHERE c.id = $1 AND c.hotel_id = h.id AND h.account_id = $2
+     RETURNING c.id`,
+    [req.params.conversationId, req.account.accountId]
+  );
+  if (!rows.length) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true });
 });
 
 // POST /dashboard/messages/:messageId/approve — staff approves (or edits) a draft

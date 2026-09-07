@@ -151,18 +151,25 @@ router.post('/:hotelId', async (req, res) => {
     }
 
     const guestPhone = fromNumber;
-    const { id: conversationId, isNew } = await ensureConversation(hotel.id, guestPhone, 'whatsapp');
+    const { id: conversationId, isNew, aiPaused, storedLanguage } = await ensureConversation(hotel.id, guestPhone, 'whatsapp');
     const result = await resolveTieredReply({
       hotel,
       conversationId,
       guestMessage,
       guestLanguage: null, // WhatsApp doesn't tell us the guest's language any more than the web widget does
+      storedLanguage,
+      aiPaused,
     });
 
     await guestProfile.recordInteraction({
       hotelId: hotel.id, sessionId: guestPhone,
       language: result.detectedLanguage, tier: result.tier, isNewConversation: isNew,
     });
+
+    // Paused for this conversation (a human already took over) — the
+    // message is already logged for staff by resolveTieredReply; nothing to
+    // send back to the guest on this channel.
+    if (!result.guestReplyText) return;
 
     let replyText = result.guestReplyText;
     if (isNew) {

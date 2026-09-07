@@ -105,6 +105,7 @@
     <div class="meta" id="headerMeta">Loading...</div>
   </div>
   <div class="header-spacer"></div>
+  <button class="refresh-btn" id="resumeAiBtn" style="display: none; background: rgba(217,119,6,0.25);" onclick="resumeAi()">&#9654; Resume AI</button>
   <button class="refresh-btn" onclick="loadThread()">&#8635; Refresh</button>
 </header>
 
@@ -174,6 +175,8 @@
       const data = await res.json();
       const messages = data.messages || [];
 
+      document.getElementById('resumeAiBtn').style.display = data.aiPaused ? 'inline-block' : 'none';
+
       if (!messages.length) {
         wrap.innerHTML = '<div class="empty">No messages in this conversation yet.</div>';
         document.getElementById('headerMeta').textContent = 'Empty conversation';
@@ -204,6 +207,16 @@
       document.querySelector('main').scrollTop = document.querySelector('main').scrollHeight;
     } catch (e) {
       wrap.innerHTML = '<div class="empty">Failed to load this conversation.</div>';
+    }
+  }
+
+  async function resumeAi() {
+    try {
+      const res = await api(`/dashboard/conversations/${conversationId}/resume-ai`, {method: 'POST'});
+      if (!res.ok) throw new Error('Failed to resume');
+      loadThread();
+    } catch (e) {
+      alert('Failed to resume AI: ' + e.message);
     }
   }
 

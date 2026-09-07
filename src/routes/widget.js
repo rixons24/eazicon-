@@ -65,12 +65,14 @@ router.post('/message', loadHotel, async (req, res) => {
   const session = sessionId || nanoid(12);
 
   try {
-    const { id: conversationId, isNew } = await ensureConversation(req.hotel.id, session, channel);
+    const { id: conversationId, isNew, aiPaused, storedLanguage } = await ensureConversation(req.hotel.id, session, channel);
     const result = await resolveTieredReply({
       hotel: req.hotel,
       conversationId,
       guestMessage,
       guestLanguage,
+      storedLanguage,
+      aiPaused,
     });
     // Fire-and-forget-ish: awaited but wrapped in try/catch inside the service
     // itself, so a profile-tracking hiccup never breaks the guest's reply.
@@ -81,7 +83,9 @@ router.post('/message', loadHotel, async (req, res) => {
 
     // Bridges this web conversation to the hotel's WhatsApp — see the
     // helper above. Only fires for tiers that need a human, matching the
-    // dashboard queue's own definition of "needs attention".
+    // dashboard queue's own definition of "needs attention". Still fires
+    // while paused, so staff get notified of each new message a guest sends
+    // while waiting for a human, not just the first one.
     await notifyStaffViaWhatsApp({
       hotel: req.hotel, conversationId, tier: result.tier,
       guestMessage, guestMessageEnglish: result.guestMessageEnglish, language: result.detectedLanguage,
@@ -89,8 +93,9 @@ router.post('/message', loadHotel, async (req, res) => {
 
     // On a brand-new conversation, tack on one proactive question (allergies,
     // special occasion, etc.) if the hotel has one configured — skipped for
-    // urgent/human-requested first messages, where it would feel tone-deaf.
-    if (isNew) {
+    // urgent/human-requested first messages, where it would feel tone-deaf,
+    // and skipped entirely when there's no AI reply to attach it to (paused).
+    if (isNew && result.guestReplyText) {
       try {
         const question = await discoveryQuestions.maybeAppendQuestion({
           hotelId: req.hotel.id, conversationId, tier: result.tier,
@@ -110,7 +115,7 @@ router.post('/message', loadHotel, async (req, res) => {
       sessionId: session,
       conversationId,
       tier: result.tier,
-      guestReply: result.guestReplyText,
+      guestReply: result.guestReplyText, // null when the AI is paused for this conversation
       guestReplyEnglish: result.guestReplyEnglish,
       guestMessageEnglish: result.guestMessageEnglish,
       detectedLanguage: result.detectedLanguage,
@@ -132,12 +137,14 @@ router.post('/voice-message', upload.single('audio'), loadHotel, async (req, res
     const { transcript, detectedLanguage } = await groq.transcribe(req.file.buffer, req.file.originalname || 'voice.webm');
 
     // 2. Run the transcript through the same tiered logic as text
-    const { id: conversationId, isNew } = await ensureConversation(req.hotel.id, session, channel);
+    const { id: conversationId, isNew, aiPaused, storedLanguage } = await ensureConversation(req.hotel.id, session, channel);
     const result = await resolveTieredReply({
       hotel: req.hotel,
       conversationId,
       guestMessage: transcript,
       guestLanguage: detectedLanguage,
+      storedLanguage,
+      aiPaused,
     });
     await guestProfile.recordInteraction({
       hotelId: req.hotel.id, sessionId: session,
@@ -149,13 +156,14 @@ router.post('/voice-message', upload.single('audio'), loadHotel, async (req, res
       conversationId,
       transcript,
       tier: result.tier,
-      guestReply: result.guestReplyText,
+      guestReply: result.guestReplyText, // null when the AI is paused for this conversation
       detectedLanguage: result.detectedLanguage,
     };
 
-    // 3. Premium only: synthesize a spoken reply in the guest's language
+    // 3. Premium only: synthesize a spoken reply in the guest's language —
+    // skipped entirely when there's no reply to speak (paused conversations).
     const plan = getPlan(req.hotel);
-    if (plan.voice && req.hotel.voice_reply_enabled) {
+    if (plan.voice && req.hotel.voice_reply_enabled && result.guestReplyText) {
       try {
         const audioBuf = await eleven.synthesize(result.guestReplyText);
         const audioId = audioCache.store(audioBuf, 'audio/mpeg');
@@ -229,6 +237,7 @@ router.post('/itinerary', loadHotel, async (req, res) => {
   );
 
   const activities = [];
+  const unmatchedInterests = [];
   for (const interest of interests) {
     // Partner operators ranked first
     const partner = operators.find(o => o.tags.includes(interest) && o.partnered);
@@ -238,7 +247,11 @@ router.post('/itinerary', loadHotel, async (req, res) => {
     }
     // General non-partner operators as fallback
     const general = operators.find(o => o.tags.includes(interest));
-    if (general) activities.push({ ...general, source: 'unvetted' });
+    if (general) {
+      activities.push({ ...general, source: 'unvetted' });
+      continue;
+    }
+    unmatchedInterests.push(interest);
   }
 
   // Safari special: pick the tier matching the property type
@@ -247,13 +260,35 @@ router.post('/itinerary', loadHotel, async (req, res) => {
                        /hostel|backpack|guesthouse/i.test(req.hotel.property_type) ? 'low' : 'mid';
     const safari = operators.find(o => o.category === 'safari' && o.tier === targetTier)
                 || operators.find(o => o.category === 'safari');
-    if (safari) activities.push({ ...safari, source: safari.partnered ? 'hotel_partner' : 'unvetted', isMultiDay: true });
+    if (safari) {
+      activities.push({ ...safari, source: safari.partnered ? 'hotel_partner' : 'unvetted', isMultiDay: true });
+      const idx = unmatchedInterests.indexOf('safari');
+      if (idx !== -1) unmatchedInterests.splice(idx, 1);
+    }
   }
 
   // Record which categories this guest asked about — this is the strongest
   // behavioral signal for "what do our guests actually want to do", useful
   // for deciding which local operators to partner with next.
   await guestProfile.recordInterests({ hotelId: req.hotel.id, sessionId, interests });
+
+  // Flag unmet demand for staff — a guest wanted something we have no
+  // operator for. Worth a human's attention: it's a signal for what to
+  // partner with next, and there might be an option that just isn't in the
+  // system yet that staff know about off the top of their head.
+  if (unmatchedInterests.length && sessionId) {
+    try {
+      const { id: conversationId } = await ensureConversation(req.hotel.id, sessionId, 'web');
+      const noteEn = `Guest asked about activities with no matching operator on file: ${unmatchedInterests.join(', ')}.`;
+      await query(
+        `INSERT INTO messages (id, conversation_id, role, content_original, content_english, tier, approval_status, created_at)
+         VALUES ($1, $2, 'guest', $3, $4, 'needs_approval', 'pending', NOW())`,
+        [nanoid(12), conversationId, noteEn, noteEn]
+      );
+    } catch (e) {
+      console.warn('[itinerary] failed to flag unmatched interests for staff', e.message);
+    }
+  }
 
   const response = { activities };
 

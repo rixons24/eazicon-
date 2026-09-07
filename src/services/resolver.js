@@ -3,8 +3,12 @@
 // logic lives in exactly one place.
 //
 // Flow:
+//   0. If a human has taken over (ai_paused), log the message for staff and
+//      generate NO reply at all — the AI stays silent until a manager
+//      explicitly resumes it.
 //   1. Enforce plan limits (free tier cap, trial expiry) — fail fast, no LLM cost
-//   2. Check for urgent keywords — skip LLM, notify staff, return safe acknowledgment
+//   2. Check for urgent keywords, human handoff requests, explicit language
+//      switches, and itinerary browsing — all free/cheap, skip the LLM
 //   3. Try quick keyword match against knowledge base — cheap, no LLM cost
 //   4. Fall through to LLM classification + drafting — the expensive path
 //
@@ -14,6 +18,8 @@
 // re-translate anything themselves.
 //
 // Returns { tier, guestReplyText, guestReplyEnglish, guestMessageEnglish, staffDraft?, detectedLanguage }.
+// guestReplyText is null when the AI is paused for this conversation — callers
+// must not send anything to the guest in that case, just store the message.
 
 const { query } = require('../db/pool');
 const { nanoid } = require('nanoid');
@@ -22,21 +28,22 @@ const translate = require('./translate');
 const { isUrgent } = require('./escalation');
 const { isItineraryIntent } = require('./itineraryIntent');
 const { isHumanRequest } = require('./humanRequest');
+const { detectLanguageSwitch, CODE_TO_DISPLAY_NAME } = require('./languageSwitch');
 const { checkLimit, tickUsage, getPlan } = require('./plans');
 
 const TIER_ACK = {
-  urgent: 'Thank you. I have flagged this for our front desk manager who will help you right away.',
-  needs_approval: "Let me check on that for you and get back with confirmation shortly.",
+  urgent: "Got it, I've let our front desk know and they'll be with you shortly.",
+  needs_approval: "Let me check on that and get back to you shortly.",
   limit_reached: 'This concierge has reached its message limit for now. Please ask at the front desk.',
   itinerary: "I'd love to help you plan your day! Pick what interests you and I'll put together some options.",
-  human_requested: "Of course. I've let our team know, and someone will join this conversation shortly.",
+  human_requested: "Of course! I've let our team know, someone will be with you shortly.",
 };
 
 // Cheap, zero-cost language guess from character script alone — used only for
-// the itinerary prompt, where we deliberately skip the LLM call (and its
-// language detection) to keep this path free. Catches the scripts that are
-// visually unambiguous; Latin-script languages fall back to English here
-// since telling Polish from German from Swahili needs real detection.
+// paths that deliberately skip the LLM call (and its language detection) to
+// stay free. Catches the scripts that are visually unambiguous; Latin-script
+// languages fall back further down the chain since telling Polish from
+// German from Swahili needs real detection.
 function guessScriptLanguage(text) {
   if (/[\u4e00-\u9fff]/.test(text)) return 'zh';
   if (/[\u0600-\u06ff]/.test(text)) return 'ar';
@@ -70,21 +77,17 @@ async function loadKB(hotelId) {
   return rows;
 }
 
-// Resolves a language for paths that skip full LLM classification (urgent,
-// human-request, itinerary regex hits) and therefore get no free language
-// detection. Tries cheapest-first: passed-in hint → free script guess
-// (catches Chinese/Arabic/Japanese/Korean/Russian instantly) → one cheap
-// standalone LLM call as a last resort for Latin-script languages a regex
-// can't tell apart (Polish vs German vs Swahili all look the same).
-//
-// This was the actual bug behind urgent messages showing no English
-// translation in the dashboard: the urgent branch had no fallback at all
-// before this, so real widget traffic (which never sends a language hint)
-// silently skipped translation every time.
-async function resolveLanguage(guestMessage, guestLanguage) {
+// Resolves a language for paths that skip full LLM classification and
+// therefore get no free language detection. Tries cheapest-first: passed-in
+// hint → free script guess (catches Chinese/Arabic/Japanese/Korean/Russian
+// instantly) → this conversation's last known language (avoids re-guessing
+// cold on a short/ambiguous follow-up message) → one cheap standalone LLM
+// call as a last resort → English.
+async function resolveLanguage(guestMessage, guestLanguage, storedLanguage) {
   if (guestLanguage) return guestLanguage;
   const scriptGuess = guessScriptLanguage(guestMessage);
   if (scriptGuess) return scriptGuess;
+  if (storedLanguage) return storedLanguage;
   try { return await groq.detectLanguage(guestMessage); }
   catch { return 'en'; }
 }
@@ -101,7 +104,11 @@ async function resolveLanguage(guestMessage, guestLanguage) {
 // dismissed lifecycle is what lets "dismiss" actually remove them from the
 // queue. Without this, those items have no status to change and reappear on
 // every refresh regardless of what staff do with them.
-async function persistMessages({ conversationId, guestMessage, guestMessageEnglish, tier, staffDraft, agentReplyOriginalLang, agentReplyEnglish, detectedLanguage }) {
+//
+// pauseAi flags the conversation so subsequent guest messages skip straight
+// to human-handoff (see step 0 below) instead of the AI answering behind a
+// human's back once handoff has been requested.
+async function persistMessages({ conversationId, guestMessage, guestMessageEnglish, tier, staffDraft, agentReplyOriginalLang, agentReplyEnglish, detectedLanguage, pauseAi }) {
   const needsStatus = tier === 'needs_approval' || tier === 'urgent' || tier === 'human_requested';
   await query(
     `INSERT INTO messages (id, conversation_id, role, content_original, content_english, tier, approval_status, approval_draft, created_at)
@@ -114,8 +121,11 @@ async function persistMessages({ conversationId, guestMessage, guestMessageEngli
     [nanoid(12), conversationId, agentReplyOriginalLang, agentReplyEnglish, tier]
   );
   await query(
-    'UPDATE conversations SET updated_at = NOW(), guest_language = COALESCE($2, guest_language) WHERE id = $1',
-    [conversationId, detectedLanguage || null]
+    `UPDATE conversations SET updated_at = NOW(),
+       guest_language = COALESCE($2, guest_language),
+       ai_paused = CASE WHEN $3 THEN TRUE ELSE ai_paused END
+     WHERE id = $1`,
+    [conversationId, detectedLanguage || null, !!pauseAi]
   );
 }
 
@@ -128,8 +138,32 @@ async function toEnglish(text, lang) {
 
 // Main entry point. Callers pass a hotel row (already loaded), the guest
 // message string, and the conversation id. Voice callers also pass a
-// pre-detected language from Whisper.
-async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLanguage }) {
+// pre-detected language from Whisper. aiPaused/storedLanguage come from
+// ensureConversation() and carry state across a guest's messages.
+async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLanguage, storedLanguage, aiPaused }) {
+  // 0. A human has already taken over this conversation (guest asked for one
+  // earlier). Log the message for staff — including a re-notification via
+  // whichever channels are configured, handled by the caller — but generate
+  // no AI reply at all. Stays this way until a manager explicitly resumes
+  // the AI. No plan-limit or usage cost either: no AI processing happened.
+  if (aiPaused) {
+    const targetLang = await resolveLanguage(guestMessage, guestLanguage, storedLanguage);
+    const gmEn = await toEnglish(guestMessage, targetLang);
+    await query(
+      `INSERT INTO messages (id, conversation_id, role, content_original, content_english, tier, approval_status, created_at)
+       VALUES ($1, $2, 'guest', $3, $4, 'human_requested', 'pending', NOW())`,
+      [nanoid(12), conversationId, guestMessage, gmEn]
+    );
+    await query('UPDATE conversations SET updated_at = NOW() WHERE id = $1', [conversationId]);
+    return {
+      tier: 'human_requested',
+      guestReplyText: null,
+      guestReplyEnglish: null,
+      guestMessageEnglish: gmEn,
+      detectedLanguage: targetLang,
+    };
+  }
+
   // 1. Plan limit check
   const limit = checkLimit(hotel);
   if (!limit.allowed) {
@@ -144,7 +178,7 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
 
   // 2. Urgent escalation (English keyword regex — the LLM path also catches non-English urgent)
   if (isUrgent(guestMessage)) {
-    const targetLang = await resolveLanguage(guestMessage, guestLanguage);
+    const targetLang = await resolveLanguage(guestMessage, guestLanguage, storedLanguage);
     const gmEn = await toEnglish(guestMessage, targetLang);
     await persistMessages({
       conversationId, guestMessage, guestMessageEnglish: gmEn, detectedLanguage: targetLang,
@@ -163,13 +197,16 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
   // 2a. Explicit request for a human — a preference, not an emergency, so it
   // gets its own tier rather than being folded into "urgent". Skips the LLM
   // entirely: no attempt at answering, just an immediate handoff acknowledgment.
+  // Also flips ai_paused so subsequent messages go straight to step 0 above
+  // instead of the AI answering behind the human's back.
   if (isHumanRequest(guestMessage)) {
-    const targetLang = await resolveLanguage(guestMessage, guestLanguage);
+    const targetLang = await resolveLanguage(guestMessage, guestLanguage, storedLanguage);
     const ack = targetLang === 'en' ? TIER_ACK.human_requested : await translate(TIER_ACK.human_requested, targetLang).catch(() => TIER_ACK.human_requested);
     const gmEn = await toEnglish(guestMessage, targetLang);
     await persistMessages({
       conversationId, guestMessage, guestMessageEnglish: gmEn, detectedLanguage: targetLang,
       tier: 'human_requested', agentReplyOriginalLang: ack, agentReplyEnglish: TIER_ACK.human_requested,
+      pauseAi: true,
     });
     await tickUsage(query, hotel.id);
     return {
@@ -181,13 +218,38 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
     };
   }
 
-  // 2b. Itinerary intent — "what is there to do", "activities", etc. Skips the
+  // 2b. Explicit language-switch request ("speak in English", "switch to
+  // French", "English please"). Scoped to the request being phrased in
+  // English naming the target language — see languageSwitch.js for why a
+  // fully general "any source language naming any target language" detector
+  // is out of scope here. Confirms immediately in the new language and
+  // updates the conversation's stored language for future messages.
+  const switchLang = detectLanguageSwitch(guestMessage);
+  if (switchLang) {
+    const displayName = CODE_TO_DISPLAY_NAME[switchLang];
+    const confirmationEn = `Sure, I'll continue in ${displayName} from here.`;
+    const confirmation = switchLang === 'en' ? confirmationEn : await translate(confirmationEn, switchLang).catch(() => confirmationEn);
+    await persistMessages({
+      conversationId, guestMessage, guestMessageEnglish: null, detectedLanguage: switchLang,
+      tier: 'auto', agentReplyOriginalLang: confirmation, agentReplyEnglish: confirmationEn,
+    });
+    await tickUsage(query, hotel.id);
+    return {
+      tier: 'auto',
+      guestReplyText: confirmation,
+      guestReplyEnglish: confirmationEn,
+      guestMessageEnglish: null,
+      detectedLanguage: switchLang,
+    };
+  }
+
+  // 2c. Itinerary intent — "what is there to do", "activities", etc. Skips the
   // full classifyAndDraft LLM call (free, no KB context needed) and tells the
   // widget to render the interactive interest picker instead of plain text.
   // This is what actually surfaces the itinerary builder in conversation,
   // rather than it sitting unused behind the /itinerary API.
   if (isItineraryIntent(guestMessage)) {
-    const targetLang = await resolveLanguage(guestMessage, guestLanguage);
+    const targetLang = await resolveLanguage(guestMessage, guestLanguage, storedLanguage);
     const prompt = targetLang === 'en' ? TIER_ACK.itinerary : await translate(TIER_ACK.itinerary, targetLang);
     const gmEn = await toEnglish(guestMessage, targetLang);
     await persistMessages({
@@ -208,7 +270,7 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
   const kb = await loadKB(hotel.id);
   const kbHit = keywordMatchKB(kb, guestMessage);
   if (kbHit) {
-    const targetLang = await resolveLanguage(guestMessage, guestLanguage);
+    const targetLang = await resolveLanguage(guestMessage, guestLanguage, storedLanguage);
     const translated = targetLang === 'en' ? kbHit.answer : await translate(kbHit.answer, targetLang);
     const gmEn = await toEnglish(guestMessage, targetLang);
     await persistMessages({
@@ -239,10 +301,8 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
   // on this value, a mislabeled "en" silently skips translation even when
   // the tier classification itself was correct. The script guess is a hard,
   // deterministic signal for non-Latin scripts (Arabic characters can never
-  // be English), so it wins whenever the two disagree. This is what was
-  // causing Arabic/Chinese/etc. messages to occasionally show no English
-  // translation in the dashboard despite everything else working.
-  let finalLang = guestLanguage || result.detectedLanguage || 'en';
+  // be English), so it wins whenever the two disagree.
+  let finalLang = guestLanguage || result.detectedLanguage || storedLanguage || 'en';
   const scriptCheck = guessScriptLanguage(guestMessage);
   if (scriptCheck && scriptCheck !== finalLang) finalLang = scriptCheck;
 
@@ -264,12 +324,14 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
   }
 
   // Caught here for any phrasing/language the free regex missed — same
-  // reasoning as the itinerary branch below.
+  // reasoning as the itinerary branch below. Also pauses the AI, same as
+  // the regex-detected case above.
   if (result.tier === 'human_requested') {
     const ack = finalLang === 'en' ? TIER_ACK.human_requested : await translate(TIER_ACK.human_requested, finalLang);
     await persistMessages({
       conversationId, guestMessage, guestMessageEnglish: gmEn, detectedLanguage: finalLang,
       tier: 'human_requested', agentReplyOriginalLang: ack, agentReplyEnglish: TIER_ACK.human_requested,
+      pauseAi: true,
     });
     await tickUsage(query, hotel.id);
     return {

@@ -57,6 +57,10 @@
   .msg-time { font-size: 10px; color: var(--text-faint); margin-top: 2px; padding: 0 4px; }
   .msg.guest .msg-time { text-align: right; }
   .msg.agent .msg-time { text-align: left; }
+  .system-status {
+    text-align: center; font-size: 12px; color: var(--text-faint); font-style: italic;
+    padding: 8px 0; animation: msgIn 0.3s ease;
+  }
 
   /* ---- In-chat itinerary picker ---- */
   .itinerary-card {
@@ -319,6 +323,18 @@
     messagesEl.scrollTop = messagesEl.scrollHeight;
   }
 
+  // A lightweight centered status line, distinct from a chat bubble, for
+  // states that aren't actually a message from anyone — e.g. "a human has
+  // taken over, waiting for their reply". Avoided rendering a fake empty
+  // agent bubble for this, which would have looked like a glitch.
+  function addSystemStatus(text) {
+    const el = document.createElement('div');
+    el.className = 'system-status';
+    el.textContent = text;
+    messagesEl.appendChild(el);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
   function formatTime() {
     return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
   }
@@ -365,11 +381,18 @@
         localStorage.setItem(SESSION_KEY, sessionId);
       }
       if (data.detectedLanguage) lastDetectedLanguage = data.detectedLanguage;
-      renderedMessageCount += 2; // this exchange (guest message + agent reply) is now persisted server-side
+      // A human has taken over this conversation — the backend only
+      // persists the guest's message in that case (no AI reply row), so the
+      // count only advances by 1, not 2. Getting this wrong would throw off
+      // the polling diff and could cause a real future staff reply to be
+      // skipped or duplicated.
+      renderedMessageCount += data.guestReply ? 2 : 1;
       // Widget shows the guest-facing reply directly (already in their language
       // from the backend). No English/translation split needed here — that
       // split is a marketing-demo feature on the landing page.
-      if (data.tier === 'itinerary') {
+      if (!data.guestReply) {
+        addSystemStatus('Waiting for a team member to respond...');
+      } else if (data.tier === 'itinerary') {
         addAgentMessage(data.guestReply, data.tier);
         addItineraryPicker();
       } else {

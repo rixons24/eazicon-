@@ -165,6 +165,11 @@
   .msg-item:hover { border-color: var(--border-strong); }
   .msg-item.pending { border-left: 3px solid var(--amber); }
   .msg-item.urgent-item { border-left: 3px solid var(--danger); background: rgba(176,57,47,0.02); }
+  .guest-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+  .paused-badge {
+    background: rgba(217,119,6,0.15); color: var(--amber); font-size: 10px; font-weight: 600;
+    padding: 2px 8px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.03em;
+  }
   .msg-meta { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--text-faint); margin-bottom: 8px; flex-wrap: wrap; }
   .msg-tier {
     padding: 2px 8px; border-radius: 5px; font-size: 10px; font-weight: 600;
@@ -951,10 +956,15 @@
       </div>` : '';
     // Urgent and human-requested items already sent their acknowledgment to
     // the guest automatically — there's no draft to approve or edit, just a
-    // "mark handled" action once staff have dealt with it directly.
+    // "mark handled" action once staff have dealt with it directly. When
+    // the AI is paused for this conversation (a human already took over),
+    // also offer Resume AI so it can start answering again.
+    const resumeBtn = m.ai_paused
+      ? `<button class="btn-ghost" onclick="resumeAi('${m.conversation_id}')">▶ Resume AI</button>` : '';
     const actions = isPending && isHandoff ? `
       <div class="msg-actions">
         <button class="btn-primary" style="width: auto; padding: 8px 16px; font-size: 13px;" onclick="dismissMessage('${m.id}')">✓ Mark resolved</button>
+        ${resumeBtn}
       </div>` : isPending ? `
       <div class="msg-actions">
         <button class="btn-primary" style="width: auto; padding: 8px 16px; font-size: 13px;" onclick="approveMessage('${m.id}')">✓ Send as-is</button>
@@ -964,7 +974,7 @@
       <div class="edit-drawer" id="edit-${m.id}">
         <textarea id="edit-text-${m.id}">${escapeHtml(stripMarkdown(m.approval_draft || ''))}</textarea>
         <button class="btn-primary" style="width: auto; padding: 8px 16px; font-size: 13px;" onclick="approveMessage('${m.id}', true)">Send edited reply</button>
-      </div>` : '';
+      </div>` : (m.ai_paused ? `<div class="msg-actions">${resumeBtn}</div>` : '');
     // Opens the conversation in its own page/window rather than expanding
     // inline — easier to work with a full thread while keeping the queue
     // list itself uncluttered, and lets a manager keep it open in a
@@ -973,13 +983,19 @@
       ? `<button class="btn-ghost" style="margin-top: 8px;" onclick="window.open('conversation?id=${m.conversation_id}', '_blank')">View full conversation</button>` : '';
     const checkbox = (!compact && isPending)
       ? `<input type="checkbox" class="queue-checkbox" data-id="${m.id}" onchange="updateBulkBar()" style="margin-right: 8px;">` : '';
+    // A consistent color per guest, so a manager juggling several
+    // simultaneous conversations can tell them apart at a glance without
+    // reading every session id.
+    const guestColor = hashColor(m.guest_session || m.conversation_id || '');
     return `
       <div class="msg-item ${cls}">
         <div class="msg-meta">
           ${checkbox}
+          <span class="guest-dot" style="background: ${guestColor};" title="Guest ${(m.guest_session || '').slice(0, 6)}"></span>
           <span class="msg-tier ${m.tier || 'auto'}">${DASH_TIER_LABEL[m.tier] || m.tier || 'Auto answered'}</span>
           <span class="msg-channel">${m.channel || 'web'}</span>
           ${m.guest_language ? `<span class="msg-lang">${m.guest_language}</span>` : ''}
+          ${m.ai_paused ? '<span class="paused-badge">AI paused</span>' : ''}
           <span>${timeStr}</span>
         </div>
         <div class="msg-guest">${escapeHtml(stripMarkdown(m.content_original))}</div>
@@ -988,6 +1004,24 @@
         ${!compact ? actions : ''}
         ${viewThreadLink}
       </div>`;
+  }
+
+  async function resumeAi(conversationId) {
+    try {
+      const res = await api(`/dashboard/conversations/${conversationId}/resume-ai`, {method: 'POST'});
+      if (!res.ok) throw new Error('Failed to resume');
+      loadQueue();
+    } catch (e) { alert('Failed to resume AI: ' + e.message); }
+  }
+
+  // Deterministic color per string (guest session id) — same guest always
+  // gets the same color across the queue, guest table, and conversation
+  // page, without needing to store anything server-side.
+  function hashColor(str) {
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+    const hue = Math.abs(hash) % 360;
+    return `hsl(${hue}, 60%, 45%)`;
   }
 
   function toggleEdit(id) {
@@ -1271,7 +1305,7 @@
     }
     const rows = guests.map(g => `
       <tr>
-        <td class="session-id">${g.guestSession.slice(0, 8)}…</td>
+        <td class="session-id"><span class="guest-dot" style="background: ${hashColor(g.guestSession)}; display: inline-block; margin-right: 6px;"></span>${g.guestSession.slice(0, 8)}…</td>
         <td>${g.primaryLanguage ? `<span class="lang-tag">${g.primaryLanguage}</span>` : '—'}</td>
         <td style="text-transform: capitalize;">${INTEREST_NAMES[g.topInterest] || g.topInterest || '—'}</td>
         <td class="num">${g.messageCount}</td>
