@@ -24,15 +24,21 @@ const LANGUAGE_NAMES = {
   tr: 'Turkish', am: 'Amharic',
 };
 
+// After a failure, skip Gemini for a while so guests don't each wait for it to
+// fail again. One message needs up to three translations.
+const RETRY_AFTER_MS = 2 * 60 * 1000;
+let geminiPausedUntil = 0;
+
 async function translate(text, targetLang) {
   if (!text || !targetLang) return text;
 
   const provider = (process.env.TRANSLATION_PROVIDER || 'groq').toLowerCase();
 
-  if (provider === 'gemini' && process.env.GEMINI_API_KEY) {
+  if (provider === 'gemini' && process.env.GEMINI_API_KEY && Date.now() >= geminiPausedUntil) {
     try {
       return await gemini.translate(text, targetLang, LANGUAGE_NAMES);
     } catch (e) {
+      geminiPausedUntil = Date.now() + RETRY_AFTER_MS;
       console.warn('[translate] Gemini failed, falling back to Groq:', e.message);
       // Fall through to Groq rather than failing the whole guest message
     }
