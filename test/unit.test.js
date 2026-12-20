@@ -126,3 +126,18 @@ test('a broken translation is rejected and the other provider is used', async (t
   groq = 'Kuondoka ni saa 11 asubuhi.';
   await assert.rejects(translate(source, 'sw'));
 });
+
+test('Swahili lines guests always see are hand-written and match the English in the code', async () => {
+  const { fixedLine } = require('../src/services/languageStyle');
+  const resolver = require('fs').readFileSync(require.resolve('../src/services/resolver'), 'utf8');
+  const english = [...resolver.match(/const TIER_ACK = \{([\s\S]*?)\n\};/)[1].matchAll(/^\s+(\w+): (["'])(.*)\2,$/gm)];
+  assert.equal(english.length, 6);
+  for (const [, tier, , line] of english) {
+    if (tier !== 'limit_reached') assert.ok(await fixedLine(line, 'sw'), `${tier} has no Swahili line`);
+  }
+  const sent = await fixedLine('Thank you! Your request has been sent: Garden double, 3 nights. It is not confirmed yet. Our team will reply to you here.', 'sw', async () => 'Garden double, usiku 3');
+  assert.equal(sent, 'Asante! Ombi lako limetumwa: Garden double, usiku 3. Bado halijathibitishwa. Timu yetu itakujibu hapa.');
+  assert.match(require('fs').readFileSync(require.resolve('../src/services/bookings'), 'utf8'), /Thank you! Your request has been sent: \$\{summary\(p\)\}\. It is not confirmed yet\. Our team will reply to you here\./);
+  assert.equal(await fixedLine('Hello', 'sw'), null);
+  assert.equal(await fixedLine('Let me check on that and get back to you shortly.', 'de'), null);
+});
