@@ -1,4 +1,4 @@
--- Karibu backend schema. Run with `npm run migrate`.
+-- Eazicon backend schema. Run with `npm run migrate`.
 -- Every table uses TEXT ids so we can use nanoid slugs (readable in URLs like /chat/zanzi-boutique-01).
 
 CREATE TABLE IF NOT EXISTS accounts (

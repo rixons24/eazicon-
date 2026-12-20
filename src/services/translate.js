@@ -16,6 +16,7 @@
 
 const groq = require('./groq');
 const gemini = require('./gemini');
+const { protectTimes, readSwahiliTimes } = require('./clock');
 
 const LANGUAGE_NAMES = {
   en: 'English', es: 'Spanish', fr: 'French', de: 'German', it: 'Italian',
@@ -29,22 +30,36 @@ const LANGUAGE_NAMES = {
 const RETRY_AFTER_MS = 2 * 60 * 1000;
 let geminiPausedUntil = 0;
 
-async function translate(text, targetLang) {
-  if (!text || !targetLang) return text;
+// A cut-off reply is worse than a slower one: if the source ends like a
+// sentence, the translation must too.
+const SENTENCE_END = /[.!?…。！？؟۔।።፧][\s"'”’»)\]]*$/;
+function finish(translated, source, restore) {
+  if (SENTENCE_END.test(source) && !SENTENCE_END.test(translated)) throw new Error('translation was cut off');
+  return restore(translated);
+}
+
+async function translate(original, targetLang) {
+  if (!original || !targetLang) return original;
+  const source = targetLang === 'en' ? readSwahiliTimes(original) : original;
+  const { text, restore } = protectTimes(source, targetLang);
 
   const provider = (process.env.TRANSLATION_PROVIDER || 'groq').toLowerCase();
-
   if (provider === 'gemini' && process.env.GEMINI_API_KEY && Date.now() >= geminiPausedUntil) {
+    let reply;
     try {
-      return await gemini.translate(text, targetLang, LANGUAGE_NAMES);
+      reply = await gemini.translate(text, targetLang, LANGUAGE_NAMES);
     } catch (e) {
       geminiPausedUntil = Date.now() + RETRY_AFTER_MS;
       console.warn('[translate] Gemini failed, falling back to Groq:', e.message);
-      // Fall through to Groq rather than failing the whole guest message
+    }
+    if (reply) {
+      try { return finish(reply, text, restore); }
+      catch (e) { console.warn('[translate] Gemini reply rejected, trying Groq:', e.message); }
     }
   }
 
-  return groq.translate(text, targetLang);
+  // If this is rejected too, callers send the original English text.
+  return finish(await groq.translate(text, targetLang), text, restore);
 }
 
 module.exports = translate;

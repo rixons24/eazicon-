@@ -1,7 +1,7 @@
 // WhatsApp Business Cloud API client. Each hotel connects their own
 // WhatsApp Business number (phone_number_id + access token, both issued by
 // Meta), so every call here is scoped to a specific hotel's credentials —
-// there's no shared Ezicon WhatsApp number.
+// there's no shared Eazicon WhatsApp number.
 //
 // Scope note: text-only for v1. WhatsApp also supports voice notes, images,
 // and rich templates, none of which are handled here yet. A voice note from

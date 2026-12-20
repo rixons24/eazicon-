@@ -7,6 +7,7 @@
 //   4. transcribe() — Whisper-large-v3 STT for guest voice notes
 
 const { chatCompletion } = require('./ai');
+const { markerRule } = require('./clock');
 
 const GROQ_BASE = 'https://api.groq.com/openai/v1'; // voice transcription only
 
@@ -39,7 +40,7 @@ async function translate(text, targetLang) {
   const languageMap = { en: 'English', es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese', pl: 'Polish', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', ar: 'Arabic', sw: 'Swahili', ru: 'Russian', nl: 'Dutch', hi: 'Hindi', tr: 'Turkish', am: 'Amharic' };
   const targetName = languageMap[targetLang] || targetLang;
   return chatCompletion({
-    system: `You are a professional translator. Translate the user's text to ${targetName}, preserving tone and meaning precisely. Reply with ONLY the translation, no preamble, no quotes, no explanation.`,
+    system: `You are a professional translator. Translate the user's text to ${targetName}, preserving tone and meaning precisely. Reply with ONLY the translation, no preamble, no quotes, no explanation.${markerRule(text)}`,
     user: text,
     temperature: 0.1,
     purpose: 'translate',

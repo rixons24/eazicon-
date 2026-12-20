@@ -5,6 +5,8 @@
 //
 // Get an API key: aistudio.google.com/apikey (free tier available)
 
+const { markerRule } = require('./clock');
+
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
 const TIMEOUT_MS = 6000; // a guest is waiting; translate.js falls back after this
@@ -16,8 +18,8 @@ function requireKey() {
 
 async function translate(text, targetLang, languageNames) {
   const targetName = languageNames[targetLang] || targetLang;
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-  const prompt = `Translate the following text to ${targetName}. Reply with ONLY the translation — no preamble, no quotes, no explanation.\n\nText: ${text}`;
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const prompt = `Translate the following text to ${targetName}. Reply with ONLY the translation — no preamble, no quotes, no explanation.${markerRule(text)}\n\nText: ${text}`;
 
   // Gemini 3 models reason before answering unless told otherwise, which makes
   // a chat reply far too slow. "low" is the least every 3.x model accepts.
@@ -38,7 +40,10 @@ async function translate(text, targetLang, languageNames) {
   }
 
   const data = await res.json();
-  const translated = data?.candidates?.[0]?.content?.parts?.[0]?.text;
+  const candidate = data?.candidates?.[0];
+  if (candidate?.finishReason && candidate.finishReason !== 'STOP') throw new Error(`Gemini stopped early: ${candidate.finishReason}`);
+  // The answer can arrive in several parts; parts marked "thought" are not the answer.
+  const translated = (candidate?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
   if (!translated) throw new Error('Gemini returned no translation content');
   return translated.trim();
 }
