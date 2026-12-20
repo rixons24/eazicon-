@@ -10,14 +10,22 @@ const DATABASE_URL = process.env.TEST_DATABASE_URL;
 test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set' }, async (t) => {
   let aiCalls = [];
   let aiDown = false;
+  const classified = [];
   const ai = http.createServer((req, res) => {
     let body = '';
     req.on('data', d => { body += d; });
     req.on('end', () => {
       if (aiDown) { res.statusCode = 429; return res.end('rate limited'); }
       const b = JSON.parse(body);
+      const reply = (text) => { res.setHeader('Content-Type', 'application/json'); res.end(JSON.stringify({ choices: [{ message: { content: text } }] })); };
       aiCalls.push({ model: b.model, auth: req.headers.authorization });
       const classify = b.messages[0].content.includes('Classify');
+      const ask = b.messages[1].content;
+      if (classify) classified.push(ask);
+      if (b.messages[0].content.includes('two-letter code')) return reply(/[ąęłśćż]|Kifungua|Tutafika|Moto/i.test(ask) ? 'sw' : 'en');
+      if (b.messages[0].content.includes('to English')) {
+        return reply(ask.includes('Kifungua') ? 'What time is breakfast?' : ask.includes('Moto') ? 'There is a fire in my room!' : 'We arrive tomorrow at 11:00 PM.');
+      }
       const content = classify ? JSON.stringify({ tier: 'auto', detectedLanguage: 'en', reply: 'Checkout is at 11.' }) : 'translated';
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ choices: [{ message: { content } }] }));
@@ -104,6 +112,18 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
     assert.equal(c.status, 200);
     assert.equal(c.body.guestReply, 'Checkout is at 11.');
     assert.deepEqual(aiCalls[0], { model: 'stub-model', auth: 'Bearer key' });
+  });
+
+  await t.test('other languages are understood through English', async () => {
+    const before = classified.length;
+    const k = await say('Kifungua kinywa ni saa ngapi?', 's9');
+    assert.equal(k.body.guestReplyEnglish, 'Breakfast is 7 to 10.');
+    assert.equal(classified.length, before);
+    const m = await say('Moto chumbani kwangu!', 's10');
+    assert.equal(m.body.tier, 'urgent');
+    assert.equal(classified.length, before);
+    await say('Tutafika kesho saa tano usiku.', 's11');
+    assert.equal(classified.at(-1), 'We arrive tomorrow at 11:00 PM.');
   });
 
   await t.test('AI outage: guest gets a holding reply and staff get the message', async () => {

@@ -269,11 +269,27 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
 
   // 3. Cheap KB keyword lookup
   const kb = await loadKB(hotel.id);
-  const kbHit = matchKB(kb, guestMessage);
+  let kbHit = matchKB(kb, guestMessage);
+  let lang = guessScriptLanguage(guestMessage) || guestLanguage;
+  let gmEn = null;
+  let understood = guestMessage;
+
+  // Not a plain English question we know. Find out the language and work from
+  // the English version: the saved answers, the urgent words and the AI are
+  // all far more reliable in English than in, say, Swahili.
+  if (!kbHit) {
+    if (!lang) lang = await groq.detectLanguage(guestMessage).catch(() => storedLanguage || 'en');
+    gmEn = await toEnglish(guestMessage, lang);
+    if (gmEn) {
+      understood = gmEn;
+      kbHit = isUrgent(gmEn) ? null : matchKB(kb, gmEn);
+    }
+  }
+
   if (kbHit) {
-    const targetLang = await resolveLanguage(guestMessage, guestLanguage, storedLanguage);
+    const targetLang = lang || await resolveLanguage(guestMessage, guestLanguage, storedLanguage);
     const translated = targetLang === 'en' ? kbHit.answer : await translate(kbHit.answer, targetLang);
-    const gmEn = await toEnglish(guestMessage, targetLang);
+    if (!gmEn) gmEn = await toEnglish(guestMessage, targetLang);
     await persistMessages({
       conversationId, guestMessage, guestMessageEnglish: gmEn, detectedLanguage: targetLang,
       tier: 'auto', agentReplyOriginalLang: translated, agentReplyEnglish: kbHit.answer,
@@ -289,36 +305,30 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
   }
 
   // 4. LLM classification + drafting (the expensive path)
+  const finalLang = lang;
   let result;
-  try {
-    result = await groq.classifyAndDraft({ guestMessage, hotelName: hotel.name, knowledgeBase: kb });
-  } catch (e) {
-    // AI down or rate limited: hand the message to staff instead of losing it.
-    console.error('[resolver] AI unavailable, queueing for staff', e.message);
-    result = { tier: 'needs_approval', draft: '', detectedLanguage: null };
+  if (gmEn && isUrgent(gmEn)) {
+    result = { tier: 'urgent' };
+  } else {
+    try {
+      result = await groq.classifyAndDraft({ guestMessage: understood, hotelName: hotel.name, knowledgeBase: kb });
+    } catch (e) {
+      // AI down or rate limited: hand the message to staff instead of losing it.
+      console.error('[resolver] AI unavailable, queueing for staff', e.message);
+      result = { tier: 'needs_approval', draft: '' };
+    }
   }
 
-  // The LLM's self-reported detectedLanguage isn't perfectly reliable,
-  // especially on short messages — and since translation depends entirely
-  // on this value, a mislabeled "en" silently skips translation even when
-  // the tier classification itself was correct. The script guess is a hard,
-  // deterministic signal for non-Latin scripts (Arabic characters can never
-  // be English), so it wins whenever the two disagree.
-  let finalLang = guestLanguage || result.detectedLanguage || storedLanguage || 'en';
-  const scriptCheck = guessScriptLanguage(guestMessage);
-  if (scriptCheck && scriptCheck !== finalLang) finalLang = scriptCheck;
-
-  const gmEn = await toEnglish(guestMessage, finalLang);
-
   if (result.tier === 'urgent') {
+    const ack = finalLang === 'en' ? TIER_ACK.urgent : await translate(TIER_ACK.urgent, finalLang);
     await persistMessages({
       conversationId, guestMessage, guestMessageEnglish: gmEn, detectedLanguage: finalLang,
-      tier: 'urgent', agentReplyOriginalLang: TIER_ACK.urgent, agentReplyEnglish: TIER_ACK.urgent,
+      tier: 'urgent', agentReplyOriginalLang: ack, agentReplyEnglish: TIER_ACK.urgent,
     });
     await tickUsage(query, hotel.id);
     return {
       tier: 'urgent',
-      guestReplyText: TIER_ACK.urgent,
+      guestReplyText: ack,
       guestReplyEnglish: TIER_ACK.urgent,
       guestMessageEnglish: gmEn,
       detectedLanguage: finalLang,
