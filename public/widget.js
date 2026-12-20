@@ -1,4 +1,4 @@
-// Ezicon embeddable widget — one script tag installs the concierge on any site.
+// Eazicon embeddable widget — one script tag installs the concierge on any site.
 // Loads a floating chat button in the bottom-right that expands to an iframe
 // pointing at /widget-ui with the hotel id set by data-hotel-id on the script tag.
 //
@@ -26,7 +26,7 @@
 
   const hotelId = currentScript.getAttribute('data-hotel-id');
   if (!hotelId) {
-    console.warn('[ezicon] widget.js needs data-hotel-id on the script tag');
+    console.warn('[eazicon] widget.js needs data-hotel-id on the script tag');
     return;
   }
 

@@ -74,6 +74,6 @@ app.use((err, req, res, next) => {
 
 const port = process.env.PORT || 3000;
 app.listen(port, () => {
-  console.log(`[karibu] backend listening on :${port}`);
-  console.log(`[karibu] env: ${process.env.NODE_ENV || 'development'}`);
+  console.log(`[eazicon] backend listening on :${port}`);
+  console.log(`[eazicon] env: ${process.env.NODE_ENV || 'development'}`);
 });

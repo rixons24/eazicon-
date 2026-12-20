@@ -43,7 +43,7 @@ router.get('/fetch-brand-color', async (req, res) => {
     const timeout = setTimeout(() => controller.abort(), 6000);
     const pageRes = await fetch(normalizedUrl, {
       signal: controller.signal,
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EziconBrandFetch/1.0)' },
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; EaziconBrandFetch/1.0)' },
     });
     clearTimeout(timeout);
     if (!pageRes.ok) return res.json({ color: null, reason: 'site returned an error' });

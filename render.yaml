@@ -33,7 +33,7 @@ services:
       - key: GEMINI_API_KEY
         sync: false                    # optional — only needed if TRANSLATION_PROVIDER=gemini
       - key: GEMINI_MODEL
-        value: gemini-3.8-flash
+        value: gemini-3.5-flash-lite
       - key: ELEVENLABS_API_KEY
         sync: false                    # set manually in Render dashboard
       - key: ELEVENLABS_DEFAULT_VOICE_ID

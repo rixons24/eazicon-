@@ -5,6 +5,8 @@
 //
 // Get an API key: aistudio.google.com/apikey (free tier available)
 
+const { clockRules } = require('./clockRules');
+
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
 const TIMEOUT_MS = 6000; // a guest is waiting; translate.js falls back after this
@@ -16,8 +18,8 @@ function requireKey() {
 
 async function translate(text, targetLang, languageNames) {
   const targetName = languageNames[targetLang] || targetLang;
-  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
-  const prompt = `Translate the following text to ${targetName}. Reply with ONLY the translation — no preamble, no quotes, no explanation.\n\nText: ${text}`;
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
+  const prompt = `Translate the following text to ${targetName}. Reply with ONLY the translation — no preamble, no quotes, no explanation.${clockRules(targetLang)}\n\nText: ${text}`;
 
   // Gemini 3 models reason before answering unless told otherwise, which makes
   // a chat reply far too slow. "low" is the least every 3.x model accepts.

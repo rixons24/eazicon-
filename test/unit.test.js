@@ -76,3 +76,10 @@ test('a failing Gemini falls back once, then is skipped for a while', async (t) 
   assert.equal(await translate('hi', 'sw'), 'from groq');
   assert.equal(geminiCalls, 2);
 });
+
+test('translations carry the Swahili clock rule, other languages do not', () => {
+  const { clockRules } = require('../src/services/clockRules');
+  assert.match(clockRules('sw'), /AM or PM/);
+  assert.match(clockRules('en'), /saa tano asubuhi/);
+  assert.equal(clockRules('pl'), '');
+});

@@ -56,7 +56,7 @@ ${logo ? `<link rel="icon" href="${escapeAttr(logo)}">` : ''}
     <iframe id="chat-frame" title="Chat with ${escapeAttr(agentName)}"
       src="/widget-ui?hotelId=${encodeURIComponent(req.hotel.id)}&standalone=1"></iframe>
   </div>
-  <div id="powered-by">Powered by Ezicon</div>
+  <div id="powered-by">Powered by Eazicon</div>
 </body>
 </html>`);
 });

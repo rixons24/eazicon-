@@ -1,5 +1,5 @@
 {
-  "name": "karibu-backend",
+  "name": "eazicon-backend",
   "version": "0.1.0",
   "description": "AI concierge backend — translating, tiered guest messaging for independent hotels",
   "main": "src/server.js",
