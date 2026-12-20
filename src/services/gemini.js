@@ -20,13 +20,19 @@ function requireKey() {
 async function translate(text, targetLang, languageNames) {
   const targetName = languageNames[targetLang] || targetLang;
   const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
-  const prompt = `Translate the following text to ${targetName}. Reply with ONLY the translation — no preamble, no quotes, no explanation.${styleRule(targetLang)}${markerRule(text)}\n\nText: ${text}`;
+  const prompt = `Translate the following text to ${targetName}. Give one final translation only: no drafts, alternatives, comments or explanation.${styleRule(targetLang)}${markerRule(text)}\n\nText: ${text}`;
 
   // Gemini 3 models reason before answering unless told otherwise, which makes
   // a chat reply far too slow. "low" is the least every 3.x model accepts.
   const generationConfig = /^gemini-[3-9]/.test(model)
     ? { thinkingConfig: { thinkingLevel: 'low' } }
     : { temperature: 0.1 };
+
+  // Asking for a JSON field keeps the model's working notes out of the answer.
+  Object.assign(generationConfig, {
+    responseMimeType: 'application/json',
+    responseSchema: { type: 'OBJECT', properties: { translation: { type: 'STRING' } }, required: ['translation'] },
+  });
 
   const res = await fetch(`${GEMINI_BASE}/models/${model}:generateContent`, {
     method: 'POST',
@@ -44,8 +50,10 @@ async function translate(text, targetLang, languageNames) {
   const candidate = data?.candidates?.[0];
   if (candidate?.finishReason && candidate.finishReason !== 'STOP') throw new Error(`Gemini stopped early: ${candidate.finishReason}`);
   // The answer can arrive in several parts; parts marked "thought" are not the answer.
-  const translated = (candidate?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
-  if (!translated) throw new Error('Gemini returned no translation content');
+  const answer = (candidate?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  let translated;
+  try { translated = JSON.parse(answer).translation; } catch { /* handled below */ }
+  if (typeof translated !== 'string' || !translated.trim()) throw new Error('Gemini returned no translation content');
   return translated.trim();
 }
 
