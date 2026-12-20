@@ -154,6 +154,15 @@ test('Swahili lines guests always see are hand-written and match the English in 
   const sent = await fixedLine('Thank you! Your request has been sent: Garden double, 3 nights. It is not confirmed yet. Our team will reply to you here.', 'sw', async () => 'Garden double, usiku 3');
   assert.equal(sent, 'Asante! Ombi lako limetumwa: Garden double, usiku 3. Bado halijathibitishwa. Timu yetu itakujibu hapa.');
   assert.match(require('fs').readFileSync(require.resolve('../src/services/bookings'), 'utf8'), /Thank you! Your request has been sent: \$\{summary\(p\)\}\. It is not confirmed yet\. Our team will reply to you here\./);
+  const bookings = require('fs').readFileSync(require.resolve('../src/services/bookings'), 'utf8');
+  for (const [en, sw] of [
+    ['Good news! Your booking is confirmed:', 'Habari njema! Booking yako imethibitishwa:'],
+    ["We're sorry, we can't take this booking:", 'Samahani, hatuwezi kupokea booking hii:'],
+    ['Your booking has been cancelled:', 'Booking yako imeghairiwa:'],
+  ]) {
+    assert.ok(bookings.includes(en));
+    assert.equal(await fixedLine(`${en} Garden double, 3 nights. See you soon!`, 'sw', async () => 'Garden double, usiku 3. Karibu!'), `${sw} Garden double, usiku 3. Karibu!`);
+  }
   assert.equal(await fixedLine('Hello', 'sw'), null);
   assert.equal(await fixedLine('Let me check on that and get back to you shortly.', 'de'), null);
 });

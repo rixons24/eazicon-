@@ -2,6 +2,7 @@
 const test = require('node:test');
 const assert = require('node:assert');
 const http = require('node:http');
+const crypto = require('node:crypto');
 const { spawn, execFileSync } = require('node:child_process');
 const { Client } = require('pg');
 
@@ -51,7 +52,7 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
 
   const port = 39217;
   const env = {
-    ...process.env, DATABASE_URL, DATABASE_SSL: 'false', JWT_SECRET: 'test', PORT: String(port), NODE_ENV: 'test',
+    ...process.env, DATABASE_URL, DATABASE_SSL: 'false', JWT_SECRET: 'test', OWNER_ACCOUNT_ID: 'owner-id', PORT: String(port), NODE_ENV: 'test',
     AI_PROVIDER: 'custom', AI_BASE_URL: `http://127.0.0.1:${ai.address().port}/v1`, AI_API_KEY: 'key', AI_MODEL: 'stub-model', AI_TRANSLATE_MODEL: '',
     TRANSLATION_PROVIDER: 'groq', WHATSAPP_API_BASE: `http://127.0.0.1:${wa.address().port}`,
   };
@@ -227,11 +228,30 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
   });
 
   await t.test('WhatsApp: a booking by conversation, and the answer reaches the guest', async () => {
-    await call('PATCH', `/dashboard/hotels/${hotelId}/whatsapp`, { phoneNumberId: 'p', accessToken: 't', verifyToken: 'v', enabled: true, staffWhatsappNumber: '+255 700 000 999' }, token);
+    const settings = { phoneNumberId: 'p', accessToken: 't', verifyToken: 'v', enabled: true, staffWhatsappNumber: '+255 700 000 999' };
+    const noSecret = await call('PATCH', `/dashboard/hotels/${hotelId}/whatsapp`, settings, token);
+    assert.equal(noSecret.status, 400);
+    assert.match(noSecret.body.error, /App secret/);
+    const post = (body, signature) => fetch(`${base}/webhooks/whatsapp/${hotelId}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(signature && { 'X-Hub-Signature-256': signature }) }, body });
+    const sign = (body, secret = 'meta-secret') => `sha256=${crypto.createHmac('sha256', secret).update(body).digest('hex')}`;
+    const payload = (from, text) => JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ type: 'text', from, text: { body: text } }] } }] }] });
+    assert.equal((await post(payload('1', 'hi'), sign(payload('1', 'hi'), ''))).status, 401); // no secret saved yet
+    assert.equal((await call('PATCH', `/dashboard/hotels/${hotelId}/whatsapp`, { ...settings, appSecret: ' meta-secret ' }, token)).status, 200);
+    const shown = (await call('GET', '/dashboard/hotels', null, token)).body.hotels[0];
+    assert.equal(shown.has_whatsapp_app_secret, true);
+    assert.ok(!JSON.stringify(shown).includes('meta-secret'));
+
+    // Unsigned, wrongly signed or altered messages are refused and leave no trace.
+    const forged = payload('255799999999', 'Forged message');
+    for (const signature of [undefined, 'sha256=00', sign(forged, 'wrong'), sign(payload('255799999999', 'Real message'))]) {
+      assert.equal((await post(forged, signature)).status, 401);
+    }
+    assert.equal((await db.query("SELECT 1 FROM messages WHERE content_original = 'Forged message'")).rowCount, 0);
     const guest = '255711222333';
     const write = async (text) => {
       const before = sent.length;
-      await fetch(`${base}/webhooks/whatsapp/${hotelId}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ entry: [{ changes: [{ value: { messages: [{ type: 'text', from: guest, text: { body: text } }] } }] }] }) });
+      const body = payload(guest, text);
+      assert.equal((await post(body, sign(body))).status, 200);
       for (let i = 0; i < 60 && !sent.slice(before).some(m => m.to === guest); i++) await new Promise(r => setTimeout(r, 50));
       return sent.slice(before).filter(m => m.to === guest).at(-1)?.text;
     };
@@ -289,6 +309,30 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
     await write('hmm');
     assert.match(await write('hmm'), /Let me check on that/);
     await call('PATCH', `/dashboard/hotels/${hotelId}/whatsapp`, { enabled: false }, token);
+  });
+
+  await t.test('contact page: saved for the owner only, spam kept out', async () => {
+    const good = { firstName: 'Asha', lastName: 'Juma', email: 'asha@example.com', property: 'Sea House', topic: 'Demo request', message: 'Hello\n<b>there</b>' };
+    const send = (extra) => call('POST', '/contact', { ...good, ...extra });
+    for (const bad of [{ firstName: '', lastName: '' }, { email: 'nope' }, { message: '  ' }, { message: 'x'.repeat(5001) }, { message: { a: 1 } }]) {
+      assert.equal((await send(bad)).status, 400);
+    }
+    assert.equal((await send({ website: 'http://spam.example' })).status, 200); // a bot is told nothing
+    assert.equal((await db.query('SELECT 1 FROM contact_messages')).rowCount, 0);
+    for (let i = 0; i < 5; i++) assert.equal((await send()).status, 200);
+    assert.equal((await send()).status, 429);
+
+    assert.equal((await call('GET', '/dashboard/contact-messages', null, token)).status, 404); // a hotel
+    assert.equal((await call('GET', '/dashboard/hotels', null, token)).body.isOwner, false);
+    const owner = require('jsonwebtoken').sign({ accountId: 'owner-id' }, 'test');
+    assert.equal((await call('GET', '/dashboard/hotels', null, owner)).body.isOwner, true);
+    const inbox = (await call('GET', '/dashboard/contact-messages', null, owner)).body;
+    assert.equal(inbox.open, 5);
+    assert.equal(inbox.messages[0].name, 'Asha Juma');
+    assert.equal(inbox.messages[0].message, good.message);
+    assert.equal((await call('POST', `/dashboard/contact-messages/${inbox.messages[0].id}/done`, {}, token)).status, 404);
+    assert.equal((await call('POST', `/dashboard/contact-messages/${inbox.messages[0].id}/done`, {}, owner)).status, 200);
+    assert.equal((await call('GET', '/dashboard/contact-messages', null, owner)).body.open, 4);
   });
 
   await t.test('AI outage: guest gets a holding reply and staff get the message', async () => {

@@ -23,8 +23,29 @@ router.get('/hotels', async (req, res) => {
   // Never send the WhatsApp access token back to the browser — it's a secret
   // credential, not something the UI needs to display (the settings form
   // shows a blank field and only updates it when the manager types a new one).
-  const hotels = rows.map(h => { const { whatsapp_access_token, ...rest } = h; return rest; });
-  res.json({ hotels });
+  const hotels = rows.map(h => { const { whatsapp_access_token, whatsapp_app_secret, ...rest } = h; return { ...rest, has_whatsapp_app_secret: !!whatsapp_app_secret }; });
+  res.json({ hotels, isOwner: isOwner(req) });
+});
+
+// The person who runs Eazicon, not a hotel. An account id rather than an email
+// address, because sign-up does not check that an email belongs to someone.
+function isOwner(req) {
+  return !!process.env.OWNER_ACCOUNT_ID && req.account.accountId === process.env.OWNER_ACCOUNT_ID;
+}
+
+// GET /dashboard/contact-messages — what visitors wrote on the contact page
+router.get('/contact-messages', async (req, res) => {
+  if (!isOwner(req)) return res.status(404).json({ error: 'not found' });
+  const { rows } = await query('SELECT * FROM contact_messages ORDER BY (handled_at IS NOT NULL), created_at DESC LIMIT 200');
+  const { rows: open } = await query('SELECT COUNT(*)::int AS n FROM contact_messages WHERE handled_at IS NULL');
+  res.json({ messages: rows, open: open[0].n });
+});
+
+router.post('/contact-messages/:id/done', async (req, res) => {
+  if (!isOwner(req)) return res.status(404).json({ error: 'not found' });
+  const { rowCount } = await query('UPDATE contact_messages SET handled_at = COALESCE(handled_at, NOW()) WHERE id = $1', [req.params.id]);
+  if (!rowCount) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true });
 });
 
 // GET /dashboard/fetch-brand-color?url=... — best-effort brand color pull.
@@ -95,15 +116,20 @@ router.patch('/hotels/:hotelId/whatsapp', async (req, res) => {
   const hotel = await ownedHotel(req.account.accountId, req.params.hotelId);
   if (!hotel) return res.status(404).json({ error: 'not found' });
   const { phoneNumberId, accessToken, verifyToken, enabled, staffWhatsappNumber } = req.body;
+  const appSecret = typeof req.body.appSecret === 'string' ? req.body.appSecret.trim() : '';
+  if (enabled && !appSecret && !hotel.whatsapp_app_secret) {
+    return res.status(400).json({ error: 'Add the App secret from your Meta app before you enable WhatsApp. Without it, anyone could send fake messages.' });
+  }
   await query(
     `UPDATE hotels SET
        whatsapp_phone_number_id = COALESCE($1, whatsapp_phone_number_id),
        whatsapp_access_token = COALESCE($2, whatsapp_access_token),
        whatsapp_verify_token = COALESCE($3, whatsapp_verify_token),
        whatsapp_enabled = $4,
-       staff_whatsapp_number = COALESCE($5, staff_whatsapp_number)
+       staff_whatsapp_number = COALESCE($5, staff_whatsapp_number),
+       whatsapp_app_secret = COALESCE($7, whatsapp_app_secret)
      WHERE id = $6`,
-    [phoneNumberId || null, accessToken || null, verifyToken || null, !!enabled, staffWhatsappNumber || null, hotel.id]
+    [phoneNumberId || null, accessToken || null, verifyToken || null, !!enabled, staffWhatsappNumber || null, hotel.id, appSecret || null]
   );
   res.json({ ok: true });
 });

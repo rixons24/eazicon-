@@ -442,6 +442,11 @@
     font-family: inherit; cursor: pointer; transition: background 0.25s ease;
   }
   .submit-btn:hover { background: var(--teal); }
+  .submit-btn:disabled { opacity: 0.6; cursor: default; }
+  .form-trap { position: absolute; left: -9999px; }
+  .form-status { font-size: 14px; line-height: 1.5; color: #b3261e; }
+  .form-status:not(:empty) { margin-top: 14px; }
+  .form-status.ok { color: var(--teal); }
 
   .contact-side { display: flex; flex-direction: column; gap: 16px; }
   .contact-card {
@@ -490,24 +495,24 @@
   </div>
 
   <div class="contact-grid">
-    <div class="contact-form">
+    <form class="contact-form" id="contactForm" novalidate>
       <div class="form-row">
         <div class="form-group">
           <label for="firstName">First name</label>
-          <input type="text" id="firstName">
+          <input type="text" id="firstName" autocomplete="given-name" maxlength="80">
         </div>
         <div class="form-group">
           <label for="lastName">Last name</label>
-          <input type="text" id="lastName">
+          <input type="text" id="lastName" autocomplete="family-name" maxlength="80">
         </div>
       </div>
       <div class="form-group">
         <label for="email">Email</label>
-        <input type="email" id="email" placeholder="you@yourhotel.com">
+        <input type="email" id="email" autocomplete="email" maxlength="200" placeholder="you@yourhotel.com">
       </div>
       <div class="form-group">
         <label for="property">Property or company (optional)</label>
-        <input type="text" id="property">
+        <input type="text" id="property" autocomplete="organization" maxlength="200">
       </div>
       <div class="form-group">
         <label for="topic">What can we help with?</label>
@@ -521,17 +526,14 @@
       </div>
       <div class="form-group">
         <label for="message">Message</label>
-        <textarea id="message" placeholder="Tell us a bit about what you're looking for..."></textarea>
+        <textarea id="message" maxlength="5000" placeholder="Tell us a bit about what you're looking for..."></textarea>
       </div>
-      <button class="submit-btn" onclick="alert('Contact form submission would send here')">Send message</button>
-    </div>
+      <div class="form-trap" aria-hidden="true"><label for="website">Leave this empty</label><input type="text" id="website" tabindex="-1" autocomplete="off"></div>
+      <button type="submit" class="submit-btn">Send message</button>
+      <p class="form-status" id="contactStatus" role="status"></p>
+    </form>
 
     <div class="contact-side">
-      <div class="contact-card">
-        <div class="contact-card-head"><i class="ti ti-brand-whatsapp" aria-hidden="true"></i>WhatsApp</div>
-        <p><a href="#">+255 XXX XXX XXX</a></p>
-        <p>Fastest way to reach us during business hours in East Africa.</p>
-      </div>
       <div class="contact-card">
         <div class="contact-card-head"><i class="ti ti-calendar" aria-hidden="true"></i>Book a demo</div>
         <p><a href="signup.html?trial=1">Schedule a 20-minute walk-through</a></p>
@@ -564,6 +566,28 @@
   document.querySelectorAll('.btn-pill').forEach(btn => {
     const label = btn.querySelector('.btn-pill-label');
     if (label) btn.style.setProperty('--pill-slide', label.offsetWidth + 'px');
+  });
+
+  const contactForm = document.getElementById('contactForm');
+  contactForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const status = document.getElementById('contactStatus');
+    const button = contactForm.querySelector('.submit-btn');
+    const body = {};
+    ['firstName', 'lastName', 'email', 'property', 'topic', 'message', 'website'].forEach(id => { body[id] = document.getElementById(id).value; });
+    button.disabled = true;
+    status.className = 'form-status';
+    status.textContent = '';
+    try {
+      const res = await fetch('/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      if (!res.ok) throw new Error(res.status < 500 ? (await res.json()).error : '');
+      contactForm.reset();
+      status.className = 'form-status ok';
+      status.textContent = 'Thank you! Your message has been sent. We will reply by email.';
+    } catch (err) {
+      status.textContent = err instanceof TypeError || !err.message ? 'Your message was not sent. Please try again.' : err.message;
+    }
+    button.disabled = false;
   });
 </script>
 
