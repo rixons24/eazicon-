@@ -88,12 +88,32 @@
   }
   .itinerary-stop:last-child { border-bottom: none; }
   .itinerary-stop-time { font-size: 11.5px; color: var(--text-faint); min-width: 40px; padding-top: 1px; }
+  .itinerary-stop-time:empty { display: none; }
   .itinerary-stop-name { font-size: 13px; font-weight: 500; color: var(--text); }
   .itinerary-stop-meta { font-size: 11.5px; color: var(--text-dim); margin-top: 1px; }
   .itinerary-partner-tag {
     display: inline-block; background: var(--mint); color: var(--navy); font-size: 9.5px;
     font-weight: 700; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; margin-left: 5px;
   }
+  .book-btn {
+    margin-left: auto; align-self: center; flex-shrink: 0; min-height: 36px; padding: 6px 14px;
+    border: 1px solid var(--navy); border-radius: 100px; background: #fff; color: var(--navy);
+    font: 600 12.5px inherit; font-family: inherit; cursor: pointer;
+  }
+  .book-btn:hover { background: var(--navy); color: #fff; }
+  .booking-form { width: 300px; max-width: 100%; display: grid; gap: 10px; }
+  .booking-form label { display: grid; gap: 4px; font-size: 12px; font-weight: 500; color: var(--text-dim); }
+  .booking-form input, .booking-form select {
+    width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid rgba(10,46,74,0.2);
+    border-radius: 10px; background: #fff; color: var(--text); font: 16px inherit; font-family: inherit;
+  }
+  .booking-form input:focus, .booking-form select:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
+  .booking-form [aria-invalid="true"] { border-color: #b0392f; }
+  .booking-two { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 10px; }
+  .booking-total { font-size: 13.5px; font-weight: 600; color: var(--text); }
+  .booking-note { font-size: 12px; color: var(--text-dim); line-height: 1.45; }
+  .booking-error { font-size: 12.5px; color: #b0392f; }
+  .booking-error:empty, .booking-total:empty { display: none; }
   .itinerary-empty { font-size: 13px; color: var(--text-faint); font-style: italic; padding: 8px 0; }
 
   .typing {
@@ -368,6 +388,7 @@
           hotelId,
           guestMessage: text,
           sessionId, // null on first message; backend issues one
+          supportsBooking: true,
         }),
       });
       hideTyping();
@@ -395,6 +416,9 @@
       } else if (data.tier === 'itinerary') {
         addAgentMessage(data.guestReply, data.tier);
         addItineraryPicker();
+      } else if (data.tier === 'booking' && data.booking) {
+        addAgentMessage(data.guestReply, data.tier);
+        addBookingForm(data.booking);
       } else {
         addAgentMessage(data.guestReply, data.tier);
       }
@@ -482,6 +506,7 @@
         });
         const data = await res.json();
         renderItineraryPlan(data.activities || [], data.emptyMessage);
+        buildBtn.textContent = 'Your plan is below';
       } catch (e) {
         renderItineraryPlan([]);
       }
@@ -500,13 +525,128 @@
           <div class="itinerary-stop-time">${a.isMultiDay ? 'Full day' : ''}</div>
           <div>
             <div class="itinerary-stop-name">${escapeHtml(a.name)}${a.source === 'hotel_partner' ? '<span class="itinerary-partner-tag">Partner</span>' : ''}</div>
-            <div class="itinerary-stop-meta">${a.price ? '$' + a.price + ' pp' : 'Price on request'}${a.duration_days > 1 ? ' · ' + a.duration_days + ' days' : ''}</div>
+            <div class="itinerary-stop-meta">${a.price ? '$' + escapeHtml(a.price) + ' pp' : 'Price on request'}${a.duration_days > 1 ? ' · ' + Number(a.duration_days) + ' days' : ''}</div>
           </div>
+          <button type="button" class="book-btn" data-id="${escapeHtml(a.id)}">${escapeHtml(t('book'))}</button>
         </div>`).join('');
       card.innerHTML = `<div class="itinerary-card"><div class="itinerary-plan">${rows}</div></div>`;
+      card.querySelectorAll('.book-btn').forEach(btn => btn.addEventListener('click', () => {
+        addBookingForm({ operatorId: btn.dataset.id, options: activities });
+      }));
     }
     messagesEl.appendChild(card);
     messagesEl.scrollTop = messagesEl.scrollHeight;
+  }
+
+  // ---- Booking form ----
+  // Labels follow the language the guest is chatting in; English otherwise.
+  const BOOKING_TEXT = {
+    en: { book: 'Book this', activity: 'Activity', choose: 'Choose an activity', date: 'Date', people: 'People', name: 'Your name', contact: 'Room number or phone', note: 'Anything we should know? (optional)', total: 'Total', ask: 'The hotel will tell you the price', info: 'This is a request. You pay nothing now, and our team will confirm it here.', send: 'Send request', sending: 'Sending...', sent: 'Request sent', missing: 'Please fill in the marked fields.', failed: "We couldn't send your request. Please try again.", many: 'You already have several open requests. Please wait for our team to reply.' },
+    sw: { book: 'Book sasa', activity: 'Activity', choose: 'Chagua activity', date: 'Tarehe', people: 'Watu', name: 'Jina lako', contact: 'Namba ya chumba au simu', note: 'Kuna kitu tunapaswa kujua? (si lazima)', total: 'Jumla', ask: 'Hoteli itakuambia bei', info: 'Hili ni ombi la booking. Hulipi chochote sasa, na timu yetu itathibitisha hapa.', send: 'Tuma ombi', sending: 'Inatuma...', sent: 'Ombi limetumwa', missing: 'Tafadhali jaza sehemu zilizowekwa alama.', failed: 'Ombi halikutumwa. Tafadhali jaribu tena.', many: 'Una maombi kadhaa yanayosubiri. Tafadhali subiri timu yetu ijibu.' },
+    de: { book: 'Buchen', activity: 'Aktivität', choose: 'Aktivität wählen', date: 'Datum', people: 'Personen', name: 'Ihr Name', contact: 'Zimmernummer oder Telefon', note: 'Sollten wir etwas wissen? (optional)', total: 'Gesamt', ask: 'Das Hotel nennt Ihnen den Preis', info: 'Dies ist eine Anfrage. Sie zahlen jetzt nichts, unser Team bestätigt sie hier.', send: 'Anfrage senden', sending: 'Wird gesendet...', sent: 'Anfrage gesendet', missing: 'Bitte füllen Sie die markierten Felder aus.', failed: 'Die Anfrage konnte nicht gesendet werden. Bitte versuchen Sie es erneut.', many: 'Sie haben bereits mehrere offene Anfragen. Bitte warten Sie auf unsere Antwort.' },
+    fr: { book: 'Réserver', activity: 'Activité', choose: 'Choisir une activité', date: 'Date', people: 'Personnes', name: 'Votre nom', contact: 'Numéro de chambre ou téléphone', note: 'Quelque chose à nous signaler ? (facultatif)', total: 'Total', ask: "L'hôtel vous indiquera le prix", info: "Ceci est une demande. Vous ne payez rien maintenant, notre équipe la confirmera ici.", send: 'Envoyer la demande', sending: 'Envoi...', sent: 'Demande envoyée', missing: 'Veuillez remplir les champs indiqués.', failed: "La demande n'a pas pu être envoyée. Veuillez réessayer.", many: "Vous avez déjà plusieurs demandes en attente. Veuillez attendre notre réponse." },
+    es: { book: 'Reservar', activity: 'Actividad', choose: 'Elige una actividad', date: 'Fecha', people: 'Personas', name: 'Tu nombre', contact: 'Número de habitación o teléfono', note: '¿Algo que debamos saber? (opcional)', total: 'Total', ask: 'El hotel te dirá el precio', info: 'Es una solicitud. No pagas nada ahora y nuestro equipo la confirmará aquí.', send: 'Enviar solicitud', sending: 'Enviando...', sent: 'Solicitud enviada', missing: 'Completa los campos marcados.', failed: 'No se pudo enviar la solicitud. Inténtalo de nuevo.', many: 'Ya tienes varias solicitudes pendientes. Espera la respuesta de nuestro equipo.' },
+    it: { book: 'Prenota', activity: 'Attività', choose: "Scegli un'attività", date: 'Data', people: 'Persone', name: 'Il tuo nome', contact: 'Numero di camera o telefono', note: 'Qualcosa che dovremmo sapere? (facoltativo)', total: 'Totale', ask: "L'hotel ti comunicherà il prezzo", info: 'Questa è una richiesta. Non paghi nulla ora e il nostro team la confermerà qui.', send: 'Invia richiesta', sending: 'Invio...', sent: 'Richiesta inviata', missing: 'Compila i campi evidenziati.', failed: 'Non è stato possibile inviare la richiesta. Riprova.', many: 'Hai già diverse richieste in attesa. Attendi la risposta del nostro team.' },
+    pl: { book: 'Zarezerwuj', activity: 'Atrakcja', choose: 'Wybierz atrakcję', date: 'Data', people: 'Osoby', name: 'Imię i nazwisko', contact: 'Numer pokoju lub telefon', note: 'Czy powinniśmy o czymś wiedzieć? (opcjonalnie)', total: 'Razem', ask: 'Hotel poda cenę', info: 'To jest prośba o rezerwację. Teraz nic nie płacisz, a nasz zespół potwierdzi ją tutaj.', send: 'Wyślij prośbę', sending: 'Wysyłanie...', sent: 'Prośba wysłana', missing: 'Uzupełnij zaznaczone pola.', failed: 'Nie udało się wysłać prośby. Spróbuj ponownie.', many: 'Masz już kilka oczekujących próśb. Poczekaj na odpowiedź naszego zespołu.' },
+  };
+  function t(key) { return (BOOKING_TEXT[lastDetectedLanguage] || BOOKING_TEXT.en)[key]; }
+
+  let bookingFormCount = 0;
+  function addBookingForm({ operatorId, date, people, options = [] }) {
+    const n = ++bookingFormCount;
+    const text = BOOKING_TEXT[lastDetectedLanguage] || BOOKING_TEXT.en;
+    const pad = (v) => String(v).padStart(2, '0');
+    const now = new Date();
+    const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    const card = document.createElement('div');
+    card.className = 'msg agent';
+    card.innerHTML = `
+      <form class="itinerary-card booking-form" novalidate>
+        <label>${escapeHtml(text.activity)}<select id="bk-activity-${n}" name="operatorId">
+          <option value="">${escapeHtml(text.choose)}</option>
+          ${options.map(o => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.name)}</option>`).join('')}
+        </select></label>
+        <div class="booking-two">
+          <label>${escapeHtml(text.date)}<input id="bk-date-${n}" name="date" type="date" min="${iso(now)}" max="${iso(new Date(now.getFullYear() + 1, now.getMonth(), now.getDate()))}"></label>
+          <label>${escapeHtml(text.people)}<input id="bk-people-${n}" name="people" type="number" inputmode="numeric" min="1" max="50"></label>
+        </div>
+        <label>${escapeHtml(text.name)}<input id="bk-name-${n}" name="name" type="text" maxlength="80" autocomplete="name"></label>
+        <label>${escapeHtml(text.contact)}<input id="bk-contact-${n}" name="contact" type="text" maxlength="80"></label>
+        <label>${escapeHtml(text.note)}<input id="bk-note-${n}" name="note" type="text" maxlength="300"></label>
+        <div class="booking-total" aria-live="polite"></div>
+        <div class="booking-note">${escapeHtml(text.info)}</div>
+        <div class="booking-error" role="alert"></div>
+        <button type="submit" class="itinerary-build-btn">${escapeHtml(text.send)}</button>
+      </form>`;
+    const form = card.querySelector('form');
+    const f = form.elements;
+    f.operatorId.value = operatorId || '';
+    f.date.value = date || '';
+    f.people.value = people || '';
+    messagesEl.appendChild(card);
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+
+    function showTotal() {
+      const o = options.find(x => x.id === f.operatorId.value);
+      const count = Number(f.people.value);
+      let line = '';
+      if (o && !o.price) line = text.ask;
+      else if (o && count > 0) {
+        const sum = o.unit === 'per_person' || !o.unit ? o.price * count : Number(o.price);
+        line = `${text.total}: ${new Intl.NumberFormat(undefined, { style: 'currency', currency: o.currency || 'USD', minimumFractionDigits: 0 }).format(sum)}`;
+      }
+      form.querySelector('.booking-total').textContent = line;
+    }
+    showTotal();
+    form.addEventListener('input', (e) => { e.target.removeAttribute('aria-invalid'); form.querySelector('.booking-error').textContent = ''; showTotal(); });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const error = form.querySelector('.booking-error');
+      const btn = form.querySelector('button');
+      error.textContent = '';
+      const bad = ['operatorId', 'date', 'people', 'name', 'contact'].filter(k => !f[k].value.trim() || !f[k].checkValidity());
+      ['operatorId', 'date', 'people', 'name', 'contact'].forEach(k => f[k].toggleAttribute('aria-invalid', false));
+      if (bad.length) {
+        bad.forEach(k => f[k].setAttribute('aria-invalid', 'true'));
+        error.textContent = text.missing;
+        f[bad[0]].focus();
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = text.sending;
+      try {
+        const res = await fetch(`${API_BASE}/booking`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            hotelId, sessionId, operatorId: f.operatorId.value, date: f.date.value, people: Number(f.people.value),
+            name: f.name.value, contact: f.contact.value, note: f.note.value,
+          }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+          if (f[data.error === 'activity' ? 'operatorId' : data.error]) {
+            f[data.error === 'activity' ? 'operatorId' : data.error].setAttribute('aria-invalid', 'true');
+            error.textContent = text.missing;
+          } else error.textContent = data.error === 'too_many' ? text.many : text.failed;
+          btn.disabled = false;
+          btn.textContent = text.send;
+          return;
+        }
+        for (const el of form.elements) el.disabled = true;
+        btn.textContent = text.sent;
+        if (!data.alreadySent) {
+          addGuestMessage(data.requestText);
+          addAgentMessage(data.guestReply, 'booking');
+          renderedMessageCount += 2;
+        }
+      } catch {
+        error.textContent = text.failed;
+        btn.disabled = false;
+        btn.textContent = text.send;
+      }
+    });
   }
 
   function escapeHtml(s) {

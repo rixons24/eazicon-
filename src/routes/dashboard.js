@@ -4,6 +4,7 @@ const { query } = require('../db/pool');
 const { requireAuth } = require('../middleware/auth');
 const guestProfile = require('../services/guestProfile');
 const translate = require('../services/translate');
+const { answerBooking } = require('../services/bookings');
 
 const router = asyncRouter();
 router.use(requireAuth);
@@ -114,6 +115,7 @@ router.post('/hotels/:hotelId/clear-data', async (req, res) => {
   if (!hotel) return res.status(404).json({ error: 'not found' });
   await query('DELETE FROM conversations WHERE hotel_id = $1', [hotel.id]);
   await query('DELETE FROM guest_profiles WHERE hotel_id = $1', [hotel.id]);
+  await query('DELETE FROM booking_requests WHERE hotel_id = $1', [hotel.id]);
   await query('UPDATE hotels SET usage_messages_month = 0, usage_reset_at = NOW() WHERE id = $1', [hotel.id]);
   res.json({ ok: true });
 });
@@ -152,6 +154,33 @@ router.delete('/knowledge/:entryId', async (req, res) => {
   );
   if (!rows[0]) return res.status(404).json({ error: 'not found' });
   res.json({ ok: true });
+});
+
+// GET /dashboard/hotels/:hotelId/bookings — open requests first, by date
+router.get('/hotels/:hotelId/bookings', async (req, res) => {
+  const hotel = await ownedHotel(req.account.accountId, req.params.hotelId);
+  if (!hotel) return res.status(404).json({ error: 'not found' });
+  const { rows } = await query(
+    `SELECT b.id, b.conversation_id, b.payload, b.status, b.staff_note, b.created_at, b.handled_at, c.guest_language
+     FROM booking_requests b LEFT JOIN conversations c ON c.id = b.conversation_id
+     WHERE b.hotel_id = $1
+     ORDER BY (b.status = 'pending') DESC, CASE WHEN b.status = 'pending' THEN b.payload->>'date' END ASC, b.created_at DESC
+     LIMIT 200`, [hotel.id]);
+  res.json({ bookings: rows, pending: rows.filter(b => b.status === 'pending').length });
+});
+
+// POST /dashboard/bookings/:bookingId/confirm | decline — answers the guest in the chat
+router.post('/bookings/:bookingId/:action(confirm|decline)', async (req, res) => {
+  const result = await answerBooking({
+    bookingId: req.params.bookingId,
+    accountId: req.account.accountId,
+    status: req.params.action === 'confirm' ? 'confirmed' : 'declined',
+    note: req.body?.note,
+    toGuestLanguage: async (text, lang) => (!lang || lang === 'en' ? text : translate(text, lang).catch(() => text)),
+  });
+  if (result.error === 'not_found') return res.status(404).json({ error: 'not found' });
+  if (result.error) return res.status(409).json({ error: 'already answered' });
+  res.json(result);
 });
 
 // GET /dashboard/hotels/:hotelId/operators

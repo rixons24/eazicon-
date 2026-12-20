@@ -80,6 +80,10 @@
     background: var(--navy); color: #fff; padding: 12px 24px;
     display: flex; align-items: center; gap: 20px;
   }
+  .booking-status { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 100px; font-size: 12px; font-weight: 600; background: rgba(217,119,6,0.15); color: #92500a; }
+  .booking-status.confirmed { background: rgba(22,128,80,0.14); color: #11683f; }
+  .booking-status.declined { background: rgba(10,46,74,0.08); color: var(--text-dim); }
+  .booking-reply { width: 100%; margin: 10px 0; padding: 10px 12px; border: 1px solid rgba(10,46,74,0.2); border-radius: 8px; font: inherit; font-size: 14px; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
   .brand-mark { width: 40px; height: 30px; flex-shrink: 0; }
   .brand span { position: relative; top: 5px; } /* level with the bar of the "e" */
@@ -358,6 +362,7 @@
   <nav class="tabs">
     <button class="tab-btn active" data-tab="overview">Overview</button>
     <button class="tab-btn" data-tab="queue">Message queue<span class="badge" id="queueBadge" style="display:none;">0</span></button>
+    <button class="tab-btn" data-tab="bookings">Bookings<span class="badge" id="bookingsBadge" style="display:none;">0</span></button>
     <button class="tab-btn" data-tab="knowledge">Knowledge base</button>
     <button class="tab-btn" data-tab="operators">Operators</button>
     <button class="tab-btn" data-tab="guests">Guests</button>
@@ -515,6 +520,18 @@
         <p class="status-line" id="opStatus"></p>
       </div>
       <div id="opList"></div>
+    </section>
+
+    <!-- Bookings -->
+    <section class="tab-panel" id="tab-bookings">
+      <div class="panel-head">
+        <div>
+          <h2>Bookings</h2>
+          <p>Requests guests sent from the chat. Nothing is booked until you confirm it, and your answer goes to the guest in their language.</p>
+        </div>
+        <button class="btn-ghost" onclick="loadBookings()">↻ Refresh</button>
+      </div>
+      <div id="bookingList"></div>
     </section>
 
     <!-- Guest insights -->
@@ -834,6 +851,7 @@
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
     if (name === 'knowledge') { loadKnowledge(); loadDiscoveryQuestions(); }
     else if (name === 'operators') loadOperators();
+    else if (name === 'bookings') loadBookings();
     else if (name === 'guests') loadGuestInsights();
     else if (name === 'settings') loadSettings();
     else if (name === 'queue') loadQueue();
@@ -867,6 +885,61 @@
       renderQueue(latestQueueMessages);
       renderOverviewRecent(latestQueueMessages);
     } catch (e) { console.error(e); }
+    if (document.querySelector('.tab-btn.active')?.dataset.tab !== 'bookings') loadBookings();
+  }
+
+  // ---- Bookings ----
+  async function loadBookings() {
+    if (!CURRENT_HOTEL_ID) return;
+    try {
+      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/bookings`);
+      if (!res.ok) throw new Error('Could not load bookings');
+      const data = await res.json();
+      const badge = document.getElementById('bookingsBadge');
+      badge.textContent = data.pending;
+      badge.style.display = data.pending ? 'inline-block' : 'none';
+      const list = document.getElementById('bookingList');
+      list.innerHTML = data.bookings.length
+        ? data.bookings.map(renderBooking).join('')
+        : '<div class="list-empty">No booking requests yet. Guests can book any activity you add under Operators.</div>';
+    } catch (e) { console.error(e); }
+  }
+
+  function renderBooking(b) {
+    const p = b.payload;
+    const day = new Date(`${p.date}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const label = { pending: 'Waiting for you', confirmed: 'Confirmed', declined: 'Declined' }[b.status] || b.status;
+    const money = p.total === null || p.total === undefined ? 'Price not set' : `${escapeHtml(p.currency)} ${Number(p.total).toLocaleString('en')}`;
+    return `
+      <div class="kb-item booking-item">
+        <div class="q">${escapeHtml(p.activity)} <span class="booking-status ${escapeHtml(b.status)}">${escapeHtml(label)}</span></div>
+        <div class="a"><strong>${escapeHtml(day)}</strong> · ${Number(p.people)} ${p.people === 1 ? 'person' : 'people'} · ${money}</div>
+        <div class="a">${escapeHtml(p.name)} · ${escapeHtml(p.contact)}</div>
+        ${p.note ? `<div class="a">Guest note: ${escapeHtml(p.note)}</div>` : ''}
+        ${b.staff_note ? `<div class="a">Your message: ${escapeHtml(b.staff_note)}</div>` : ''}
+        ${b.status === 'pending' ? `
+          <input class="booking-reply" type="text" id="booking-note-${escapeHtml(b.id)}" maxlength="300" aria-label="Message to the guest" placeholder="Add a message for the guest, e.g. pickup at 8 AM (optional)">
+          <div class="item-actions">
+            <button class="btn-primary" style="width: auto; padding: 9px 18px;" onclick="answerBooking('${escapeHtml(b.id)}', 'confirm', this)">Confirm</button>
+            <button class="btn-danger" onclick="answerBooking('${escapeHtml(b.id)}', 'decline', this)">Decline</button>
+          </div>` : ''}
+        <p class="status-line err"></p>
+      </div>`;
+  }
+
+  async function answerBooking(id, action, btn) {
+    const item = btn.closest('.booking-item');
+    const buttons = item.querySelectorAll('button');
+    buttons.forEach(b => b.disabled = true);
+    try {
+      const note = document.getElementById(`booking-note-${id}`).value.trim();
+      const res = await api(`/dashboard/bookings/${id}/${action}`, { method: 'POST', body: JSON.stringify({ note }) });
+      if (!res.ok && res.status !== 409) throw new Error('That did not save. Please try again.');
+      loadBookings();
+    } catch (e) {
+      item.querySelector('.status-line').textContent = e.message;
+      buttons.forEach(b => b.disabled = false);
+    }
   }
 
   // Clicking a stat card jumps to the Message queue tab, filtered to that
@@ -936,7 +1009,7 @@
   // Display labels — "needs_approval" reads as "Needs attention" everywhere in
   // the dashboard, since that's clearer than "approval" (which implies staff
   // are approving a purchase or similar, not just reviewing a draft reply).
-  const DASH_TIER_LABEL = { auto: 'Auto answered', needs_approval: 'Needs attention', urgent: 'Urgent', itinerary: 'Itinerary', human_requested: 'Wants a human', limit_reached: 'Limit reached' };
+  const DASH_TIER_LABEL = { auto: 'Auto answered', needs_approval: 'Needs attention', urgent: 'Urgent', itinerary: 'Itinerary', booking: 'Booking', human_requested: 'Wants a human', limit_reached: 'Limit reached' };
 
   function renderMessage(m, compact = false) {
     const isPending = m.approval_status === 'pending';

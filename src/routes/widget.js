@@ -13,6 +13,7 @@ const eleven = require('../services/elevenlabs');
 const audioCache = require('../services/audioCache');
 const { getPlan } = require('../services/plans');
 const whatsapp = require('../services/whatsapp');
+const bookings = require('../services/bookings');
 
 const router = asyncRouter();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
@@ -21,7 +22,7 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 
 // message that needs their attention. WhatsApp renders *text* as bold in
 // its own clients, unrelated to the markdown-stripping concern elsewhere in
 // this app (that's about the chat widget having no renderer at all).
-const NOTIFY_TIER_LABEL = { urgent: 'Urgent', needs_approval: 'Needs attention', human_requested: 'Wants a human' };
+const NOTIFY_TIER_LABEL = { urgent: 'Urgent', needs_approval: 'Needs attention', human_requested: 'Wants a human', booking: 'New booking request' };
 function buildStaffNotification({ tier, guestMessageEnglish, guestMessage, language }) {
   const label = NOTIFY_TIER_LABEL[tier] || tier;
   const langNote = language && language !== 'en' ? ` (${language})` : '';
@@ -34,7 +35,7 @@ function buildStaffNotification({ tier, guestMessageEnglish, guestMessage, langu
 // Captures the WhatsApp message id Meta assigns so a reply-with-quote from
 // staff can be traced back to the exact conversation (see routes/whatsapp.js).
 async function notifyStaffViaWhatsApp({ hotel, conversationId, tier, guestMessage, guestMessageEnglish, language }) {
-  if (!['urgent', 'needs_approval', 'human_requested'].includes(tier)) return;
+  if (!['urgent', 'needs_approval', 'human_requested', 'booking'].includes(tier)) return;
   if (!hotel.whatsapp_enabled || !hotel.staff_whatsapp_number || !hotel.whatsapp_phone_number_id || !hotel.whatsapp_access_token) return;
   try {
     const text = buildStaffNotification({ tier, guestMessageEnglish, guestMessage, language });
@@ -60,7 +61,7 @@ async function notifyStaffViaWhatsApp({ hotel, conversationId, tier, guestMessag
 // Guest session id comes from the widget (localStorage) or is issued fresh below.
 // POST /message — text message from guest
 router.post('/message', loadHotel, async (req, res) => {
-  const { guestMessage, guestLanguage, sessionId, channel } = req.body;
+  const { guestMessage, guestLanguage, sessionId, channel, supportsBooking } = req.body;
   if (!guestMessage) return res.status(400).json({ error: 'guestMessage required' });
   const session = sessionId || nanoid(12);
 
@@ -73,6 +74,7 @@ router.post('/message', loadHotel, async (req, res) => {
       guestLanguage,
       storedLanguage,
       aiPaused,
+      canBook: supportsBooking === true,
     });
     // Fire-and-forget-ish: awaited but wrapped in try/catch inside the service
     // itself, so a profile-tracking hiccup never breaks the guest's reply.
@@ -86,7 +88,8 @@ router.post('/message', loadHotel, async (req, res) => {
     // dashboard queue's own definition of "needs attention". Still fires
     // while paused, so staff get notified of each new message a guest sends
     // while waiting for a human, not just the first one.
-    await notifyStaffViaWhatsApp({
+    // A guest opening the booking form is not a booking yet: POST /booking notifies.
+    if (result.tier !== 'booking') await notifyStaffViaWhatsApp({
       hotel: req.hotel, conversationId, tier: result.tier,
       guestMessage, guestMessageEnglish: result.guestMessageEnglish, language: result.detectedLanguage,
     });
@@ -95,7 +98,7 @@ router.post('/message', loadHotel, async (req, res) => {
     // special occasion, etc.) if the hotel has one configured — skipped for
     // urgent/human-requested first messages, where it would feel tone-deaf,
     // and skipped entirely when there's no AI reply to attach it to (paused).
-    if (isNew && result.guestReplyText && !result.limitReached) {
+    if (isNew && result.guestReplyText && !result.limitReached && result.tier !== 'booking') {
       try {
         const question = await discoveryQuestions.maybeAppendQuestion({
           hotelId: req.hotel.id, conversationId, tier: result.tier,
@@ -115,6 +118,7 @@ router.post('/message', loadHotel, async (req, res) => {
       sessionId: session,
       conversationId,
       tier: result.tier,
+      booking: result.booking,
       guestReply: result.guestReplyText, // null when the AI is paused for this conversation
       guestReplyEnglish: result.guestReplyEnglish,
       guestMessageEnglish: result.guestMessageEnglish,
@@ -290,7 +294,11 @@ router.post('/itinerary', loadHotel, async (req, res) => {
     }
   }
 
-  const response = { activities };
+  // One entry per activity, without internal fields such as commission.
+  const seen = new Set();
+  const unique = activities.filter(a => !seen.has(a.id) && seen.add(a.id))
+    .map(a => ({ ...bookings.publicOperator(a), source: a.source, isMultiDay: a.category === 'safari' || undefined }));
+  const response = { activities: unique };
 
   // When nothing matched, translate the fallback message into whatever
   // language the guest was already chatting in — the itinerary conversation
@@ -304,6 +312,34 @@ router.post('/itinerary', loadHotel, async (req, res) => {
   }
 
   res.json(response);
+});
+
+// POST /booking — the guest sends the booking form. Always a request: staff
+// confirm or decline it in the dashboard.
+router.post('/booking', loadHotel, async (req, res) => {
+  const sessionId = typeof req.body.sessionId === 'string' ? req.body.sessionId.slice(0, 60) : '';
+  if (!sessionId) return res.status(400).json({ error: 'sessionId required' });
+  const { id: conversationId, storedLanguage } = await ensureConversation(req.hotel.id, sessionId, 'web');
+
+  const result = await bookings.createBooking({ hotel: req.hotel, conversationId, input: req.body });
+  if (result.error) return res.status(result.error === 'too_many' ? 429 : 400).json({ error: result.error });
+
+  const p = result.booking.payload;
+  if (!result.created) return res.json({ ok: true, bookingId: result.booking.id, alreadySent: true });
+
+  const requestText = `Booking request: ${bookings.summary(p)}.`;
+  const ackEn = `Thank you! Your request has been sent: ${bookings.summary(p)}. It is not confirmed yet. Our team will reply to you here.`;
+  const ack = (!storedLanguage || storedLanguage === 'en') ? ackEn : await translate(ackEn, storedLanguage).catch(() => ackEn);
+  await query(
+    `INSERT INTO messages (id, conversation_id, role, content_original, content_english, tier, created_at)
+     VALUES ($1, $3, 'guest', $4, NULL, 'booking', NOW()), ($2, $3, 'agent', $5, $6, 'booking', NOW() + INTERVAL '1 millisecond')`,
+    [nanoid(12), nanoid(12), conversationId, requestText, ack, ackEn]
+  );
+  await notifyStaffViaWhatsApp({
+    hotel: req.hotel, conversationId, tier: 'booking', language: storedLanguage,
+    guestMessage: `${bookings.summary(p)}\nName: ${p.name}\nContact: ${p.contact}${p.note ? `\nNote: ${p.note}` : ''}\n\nConfirm or decline it in the Eazicon dashboard.`,
+  });
+  res.json({ ok: true, bookingId: result.booking.id, requestText, guestReply: ack });
 });
 
 module.exports = router;

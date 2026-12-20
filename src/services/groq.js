@@ -8,6 +8,8 @@
 
 const { chatCompletion } = require('./ai');
 const { markerRule } = require('./clock');
+const { styleRule } = require('./languageStyle');
+const { today } = require('./bookings');
 
 const GROQ_BASE = 'https://api.groq.com/openai/v1'; // voice transcription only
 
@@ -23,7 +25,7 @@ function requireKey() {
 // (Polish, German, Swahili, etc. all look the same to a regex).
 async function detectLanguage(text) {
   const raw = await chatCompletion({
-    system: 'Detect the language of the user\'s message. Reply with ONLY the ISO 639-1 two-letter code (e.g. "en", "pl", "sw"). No other text.',
+    system: 'Detect the language of the user\'s message. Reply with ONLY the ISO 639-1 two-letter code (e.g. "en", "pl", "sw"). If the message mixes a language with English words, reply with the other language ("Pool inafunguliwa saa ngapi" is "sw"). No other text.',
     user: text,
     temperature: 0,
   });
@@ -40,7 +42,7 @@ async function translate(text, targetLang) {
   const languageMap = { en: 'English', es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese', pl: 'Polish', zh: 'Chinese', ja: 'Japanese', ko: 'Korean', ar: 'Arabic', sw: 'Swahili', ru: 'Russian', nl: 'Dutch', hi: 'Hindi', tr: 'Turkish', am: 'Amharic' };
   const targetName = languageMap[targetLang] || targetLang;
   return chatCompletion({
-    system: `You are a professional translator. Translate the user's text to ${targetName}, preserving tone and meaning precisely. Reply with ONLY the translation, no preamble, no quotes, no explanation.${markerRule(text)}`,
+    system: `You are a professional translator. Translate the user's text to ${targetName}, preserving tone and meaning precisely. Reply with ONLY the translation, no preamble, no quotes, no explanation.${styleRule(targetLang)}${markerRule(text)}`,
     user: text,
     temperature: 0.1,
     purpose: 'translate',
@@ -58,7 +60,7 @@ async function translate(text, targetLang) {
 // won't match any fixed keyword list in every language, but the LLM
 // recognizes the intent regardless of language or phrasing. The regex stays
 // as a free, instant first pass; this is the accurate fallback net.
-async function classifyAndDraft({ guestMessage, hotelName, knowledgeBase }) {
+async function classifyAndDraft({ guestMessage, hotelName, knowledgeBase, bookable = [] }) {
   const kbContext = knowledgeBase.map(k => `Q: ${k.question}\nA: ${k.answer}`).join('\n\n');
   const system = `You are the concierge for ${hotelName} — a warm, capable member of the team, not a scripted bot. Classify each incoming guest message and respond as JSON.
 
@@ -67,10 +69,14 @@ Rules for classification:
 - "human_requested": the guest explicitly wants to speak with a real person / staff member / reception instead of continuing with you — in ANY language or phrasing (e.g. "can I talk to someone", "I don't want to talk to a bot", "get me the manager"). This is a preference, not a complaint — don't confuse it with "urgent".
 - "itinerary": the guest is browsing generally — asking what's around, for ideas, or open-ended activity suggestions with no specific activity named (e.g. "what can we do here", "I want to explore with my wife", "any recommendations for the family", "we'd like to go around with the kids"). This triggers an interactive picker with a fixed set of categories (snorkeling, safari, culture, food, spa, nightlife, boat cruise, water sports, fishing, shopping, adventure, family). Use this ONLY when the request is genuinely open-ended.
 - "needs_approval": guest-specific request needing a human to check or arrange — including when the guest NAMES A SPECIFIC ACTIVITY OR EXPERIENCE not guaranteed to be in the picker's fixed categories (e.g. "can we swim with dolphins", "book us a hot air balloon ride", "I want a private chef dinner", "can you arrange horseback riding on the beach"). Also covers upgrades, bookings, and other custom requests. Draft a reply that specifically acknowledges what they asked for (not a generic "let me check") — e.g. for a dolphin-swimming request: "I'll check with our team about arranging dolphin swimming for your family and get back to you shortly." A named, specific activity is ALWAYS "needs_approval", never "itinerary" — the picker doesn't cover every possible activity and guessing whether an unlisted one is available isn't safe to leave to an automated reply.
-- "auto": routine question that can be answered directly from the knowledge base below (checkout time, wifi, hours, amenities). State only facts found there. If the answer is in the knowledge base, always use "auto", not "needs_approval". Never use "auto" to confirm an arrival time, a booking, availability, or that a room will be ready: those are "needs_approval".
+${bookable.length ? `- "booking": the guest wants to book or reserve one of the bookable activities listed below, or asks to book an activity without saying which. Takes priority over "needs_approval" and "itinerary" for these. Fill in "booking" with what the guest said and null for anything they did not say: never guess. Today is ${today()}; work out dates like "tomorrow" from it. Asking only about the price or details of an activity is not a booking. Anything not on the list (rooms, upgrades, tables, other activities) stays "needs_approval".
+` : ''}- "auto": routine question that can be answered directly from the knowledge base below (checkout time, wifi, hours, amenities). State only facts found there. If the answer is in the knowledge base, always use "auto", not "needs_approval". Never use "auto" to confirm an arrival time, a booking, availability, or that a room will be ready: those are "needs_approval".
 
 Knowledge base for this property:
-${kbContext || '(no entries yet)'}
+${kbContext || '(no entries yet)'}${bookable.length ? `
+
+Bookable activities (id: name, price):
+${bookable.map(o => `${o.id}: ${o.name}${o.price ? `, ${o.price} ${o.currency}` : ''}`).join('\n')}` : ''}
 
 Tone for "reply": sound like a genuinely helpful, warm staff member texting a guest, not a corporate template. Contractions are fine ("I'll", "you're"). Vary your sentence openings rather than starting every reply the same way. Prefer plain, everyday phrasing over stiff or overly formal wording. It's fine to sound a little personable — this is a conversation, not a form letter.
 
@@ -81,7 +87,7 @@ Formatting rules for "reply": always write it in English, regardless of what lan
 For "itinerary" and "human_requested", leave "reply" empty — the app handles the response itself in both cases.
 
 Respond with valid JSON only, no other text, matching this shape:
-{"tier": "auto" | "needs_approval" | "urgent" | "itinerary" | "human_requested", "detectedLanguage": "<ISO 639-1 code>", "reply": "<plain text reply, or empty for urgent/itinerary/human_requested>"}`;
+{"tier": "auto" | "needs_approval" | "urgent" | "itinerary" | "human_requested"${bookable.length ? ' | "booking"' : ''}, "detectedLanguage": "<ISO 639-1 code>", "reply": "<plain text reply, or empty for urgent/itinerary/human_requested>"${bookable.length ? ', "booking": {"activityId": "<id from the list>" | null, "date": "YYYY-MM-DD" | null, "people": <number> | null}' : ''}}`;
 
   const raw = await chatCompletion({ system, user: guestMessage, temperature: 0.2 });
   try {
@@ -91,6 +97,7 @@ Respond with valid JSON only, no other text, matching this shape:
     return {
       tier: parsed.tier || 'needs_approval',
       draft: parsed.reply || '',
+      booking: parsed.booking || null,
       detectedLanguage: parsed.detectedLanguage || 'en',
     };
   } catch (e) {

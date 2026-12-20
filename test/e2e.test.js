@@ -10,6 +10,7 @@ const DATABASE_URL = process.env.TEST_DATABASE_URL;
 test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set' }, async (t) => {
   let aiCalls = [];
   let aiDown = false;
+  let aiBooking = null;
   const classified = [];
   const ai = http.createServer((req, res) => {
     let body = '';
@@ -26,7 +27,7 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
       if (b.messages[0].content.includes('to English')) {
         return reply(ask.includes('Kifungua') ? 'What time is breakfast?' : ask.includes('Moto') ? 'There is a fire in my room!' : 'We arrive tomorrow at 11:00 PM.');
       }
-      const content = classify ? JSON.stringify({ tier: 'auto', detectedLanguage: 'en', reply: 'Checkout is at 11.' }) : 'translated';
+      const content = classify ? JSON.stringify(aiBooking ? { tier: 'booking', reply: '', booking: aiBooking } : { tier: 'auto', detectedLanguage: 'en', reply: 'Checkout is at 11.' }) : 'translated';
       res.setHeader('Content-Type', 'application/json');
       res.end(JSON.stringify({ choices: [{ message: { content } }] }));
     });
@@ -124,6 +125,47 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
     assert.equal(classified.length, before);
     await say('Tutafika kesho saa tano usiku.', 's11');
     assert.equal(classified.at(-1), 'We arrive tomorrow at 11:00 PM.');
+  });
+
+  await t.test('booking: form from the AI, request, confirm once, answer in the chat', async () => {
+    const op = await call('POST', `/dashboard/hotels/${hotelId}/operators`, { name: 'Reef Snorkeling', category: 'snorkel', price: 35, partnered: true }, token);
+    const day = new Date(Date.now() + 3 * 86400000).toISOString().slice(0, 10);
+    aiBooking = { activityId: op.body.id, date: day, people: 2 };
+    const ask = { hotelId, guestMessage: 'Please book the snorkeling for 2', sessionId: 'b1', supportsBooking: true };
+    const m = await call('POST', '/message', ask);
+    assert.equal(m.body.tier, 'booking');
+    assert.equal(m.body.booking.operatorId, op.body.id);
+    assert.equal(m.body.booking.date, day);
+    assert.equal(m.body.booking.options[0].commission, undefined);
+
+    // What the AI invents is dropped, and a chat without the form never gets it.
+    aiBooking = { activityId: 'made-up', date: '2020-01-01', people: 900 };
+    const odd = await call('POST', '/message', { ...ask, sessionId: 'b2' });
+    assert.deepEqual([odd.body.booking.operatorId, odd.body.booking.date, odd.body.booking.people], [null, null, null]);
+    aiBooking = null;
+    assert.notEqual((await call('POST', '/message', { ...ask, supportsBooking: undefined, sessionId: 'b3' })).body.tier, 'booking');
+
+    const form = { hotelId, sessionId: 'b1', operatorId: op.body.id, date: day, people: 2, name: 'Asha', contact: 'Room 4', price: 1 };
+    for (const [bad, error] of [[{ date: '2020-01-01' }, 'date'], [{ date: '2027-02-31' }, 'date'], [{ people: 0 }, 'people'], [{ name: ' ' }, 'name'], [{ contact: '' }, 'contact'], [{ operatorId: 'x' }, 'activity']]) {
+      const r = await call('POST', '/booking', { ...form, ...bad });
+      assert.equal(r.status, 400);
+      assert.equal(r.body.error, error);
+    }
+    const both = await Promise.all([call('POST', '/booking', form), call('POST', '/booking', form)]);
+    assert.equal(both[0].body.bookingId, both[1].body.bookingId); // a double tap is one booking
+    const list = await call('GET', `/dashboard/hotels/${hotelId}/bookings`, null, token);
+    assert.equal(list.body.pending, 1);
+    assert.equal(list.body.bookings[0].payload.total, 70); // our price, not the browser's
+
+    const id = list.body.bookings[0].id;
+    const other = await call('POST', '/auth/signup', { email: `o${Date.now()}@example.com`, password: 'password1', propertyName: 'Other' });
+    assert.equal((await call('POST', `/dashboard/bookings/${id}/confirm`, {}, other.body.token)).status, 404);
+    assert.equal((await call('POST', `/dashboard/bookings/${id}/confirm`, { note: 'Pickup at 8 AM' }, token)).status, 200);
+    assert.equal((await call('POST', `/dashboard/bookings/${id}/decline`, {}, token)).status, 409);
+    const h = await (await fetch(`${base}/conversation-history?hotelId=${hotelId}&sessionId=b1`)).json();
+    const last = h.messages.at(-1);
+    assert.equal(last.role, 'staff');
+    assert.match(last.content_original, /confirmed: Reef Snorkeling.*2 people\. Pickup at 8 AM\./);
   });
 
   await t.test('AI outage: guest gets a holding reply and staff get the message', async () => {

@@ -27,6 +27,7 @@ const groq = require('./groq');
 const translateRaw = require('./translate');
 const { matchKB } = require('./kbMatch');
 const { isUrgent } = require('./escalation');
+const { loadOperators, draftFromAi } = require('./bookings');
 const { isItineraryIntent } = require('./itineraryIntent');
 const { isHumanRequest } = require('./humanRequest');
 const { detectLanguageSwitch, CODE_TO_DISPLAY_NAME } = require('./languageSwitch');
@@ -39,9 +40,12 @@ async function translate(text, lang) {
   catch (e) { console.warn('[resolver] translation failed, sending English', e.message); return text; }
 }
 
+const BOOKING_WORDS = /\b(book|booking|reserve|reservation)\b/i;
+
 const TIER_ACK = {
   urgent: "Got it, I've let our front desk know and they'll be with you shortly.",
   needs_approval: "Let me check on that and get back to you shortly.",
+  booking: "Great choice! Check the details below and send your request. Our team will confirm it with you here.",
   limit_reached: 'This concierge has reached its message limit for now. Please ask at the front desk.',
   itinerary: "I'd love to help you plan your day! Pick what interests you and I'll put together some options.",
   human_requested: "Of course! I've let our team know, someone will be with you shortly.",
@@ -132,7 +136,7 @@ async function toEnglish(text, lang) {
 // message string, and the conversation id. Voice callers also pass a
 // pre-detected language from Whisper. aiPaused/storedLanguage come from
 // ensureConversation() and carry state across a guest's messages.
-async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLanguage, storedLanguage, aiPaused }) {
+async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLanguage, storedLanguage, aiPaused, canBook }) {
   // 0. A human has already taken over this conversation (guest asked for one
   // earlier). Log the message for staff — including a re-notification via
   // whichever channels are configured, handled by the caller — but generate
@@ -249,7 +253,8 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
   // widget to render the interactive interest picker instead of plain text.
   // This is what actually surfaces the itinerary builder in conversation,
   // rather than it sitting unused behind the /itinerary API.
-  if (isItineraryIntent(guestMessage)) {
+  // "Book the snorkeling" is a booking, not browsing, so it goes on to the AI.
+  if (isItineraryIntent(guestMessage) && !BOOKING_WORDS.test(guestMessage)) {
     const targetLang = await resolveLanguage(guestMessage, guestLanguage, storedLanguage);
     const prompt = targetLang === 'en' ? TIER_ACK.itinerary : await translate(TIER_ACK.itinerary, targetLang);
     const gmEn = await toEnglish(guestMessage, targetLang);
@@ -306,12 +311,14 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
 
   // 4. LLM classification + drafting (the expensive path)
   const finalLang = lang;
+  // Only for chats that can show the booking form (the website chat).
+  const bookable = canBook ? await loadOperators(hotel.id) : [];
   let result;
   if (gmEn && isUrgent(gmEn)) {
     result = { tier: 'urgent' };
   } else {
     try {
-      result = await groq.classifyAndDraft({ guestMessage: understood, hotelName: hotel.name, knowledgeBase: kb });
+      result = await groq.classifyAndDraft({ guestMessage: understood, hotelName: hotel.name, knowledgeBase: kb, bookable });
     } catch (e) {
       // AI down or rate limited: hand the message to staff instead of losing it.
       console.error('[resolver] AI unavailable, queueing for staff', e.message);
@@ -369,6 +376,23 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
       tier: 'itinerary',
       guestReplyText: prompt,
       guestReplyEnglish: TIER_ACK.itinerary,
+      guestMessageEnglish: gmEn,
+      detectedLanguage: finalLang,
+    };
+  }
+
+  if (result.tier === 'booking' && bookable.length) {
+    const prompt = finalLang === 'en' ? TIER_ACK.booking : await translate(TIER_ACK.booking, finalLang);
+    await persistMessages({
+      conversationId, guestMessage, guestMessageEnglish: gmEn, detectedLanguage: finalLang,
+      tier: 'booking', agentReplyOriginalLang: prompt, agentReplyEnglish: TIER_ACK.booking,
+    });
+    await tickUsage(query, hotel.id);
+    return {
+      tier: 'booking',
+      booking: draftFromAi(result.booking, bookable),
+      guestReplyText: prompt,
+      guestReplyEnglish: TIER_ACK.booking,
       guestMessageEnglish: gmEn,
       detectedLanguage: finalLang,
     };
