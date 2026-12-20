@@ -7,7 +7,7 @@
 // and rich templates, none of which are handled here yet. A voice note from
 // a guest will currently be ignored by the webhook rather than transcribed.
 
-const GRAPH_BASE = 'https://graph.facebook.com/v19.0';
+const GRAPH_BASE = process.env.WHATSAPP_API_BASE || 'https://graph.facebook.com/v19.0';
 
 // Sends a plain text message to a guest's WhatsApp number.
 async function sendMessage({ phoneNumberId, accessToken, to, text }) {

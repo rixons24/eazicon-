@@ -234,11 +234,11 @@
       const res = await api(`/dashboard/conversations/${conversationId}/reply`, {
         method: 'POST', body: JSON.stringify({ text }),
       });
-      if (!res.ok) throw new Error('Send failed');
+      if (!res.ok) throw new Error((res.status === 502 && (await res.json()).error) || 'Failed to send. Please try again.');
       input.value = '';
       await loadThread();
     } catch (e) {
-      status.textContent = 'Failed to send. Please try again.';
+      status.textContent = e.message;
     } finally {
       btn.disabled = false;
       input.disabled = false;

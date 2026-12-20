@@ -38,6 +38,14 @@ The `render.yaml` at the repo root is a Render blueprint. To deploy:
 4. Add secrets in Render dashboard: `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `GROQ_API_KEY` (voice), `ELEVENLABS_API_KEY`, `ALLOWED_ORIGINS`
 5. First deploy runs `npm run migrate` before starting
 
+## Bookings
+
+Guests book activities, rooms and upgrades in the website chat (a form) or on
+WhatsApp (question by question, `src/services/bookingChat.js`). Every request
+waits for staff on the Bookings page. Availability counts only bookings
+confirmed in Eazicon; `roomsLeft()` in `src/services/rooms.js` is the place to
+connect a hotel system such as UhuruPMS.
+
 ## Plans
 
 Hotels can't put themselves on a paid plan. Choosing one records a request.

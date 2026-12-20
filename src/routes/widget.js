@@ -12,51 +12,11 @@ const { ensureConversation } = require('../services/conversation');
 const eleven = require('../services/elevenlabs');
 const audioCache = require('../services/audioCache');
 const { getPlan } = require('../services/plans');
-const whatsapp = require('../services/whatsapp');
+const { notifyStaff } = require('../services/staffNotify');
 const bookings = require('../services/bookings');
 
 const router = asyncRouter();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
-
-// Builds the WhatsApp notification text sent to staff for a web-widget
-// message that needs their attention. WhatsApp renders *text* as bold in
-// its own clients, unrelated to the markdown-stripping concern elsewhere in
-// this app (that's about the chat widget having no renderer at all).
-const NOTIFY_TIER_LABEL = { urgent: 'Urgent', needs_approval: 'Needs attention', human_requested: 'Wants a human', booking: 'New booking request' };
-function buildStaffNotification({ tier, guestMessageEnglish, guestMessage, language }) {
-  const label = NOTIFY_TIER_LABEL[tier] || tier;
-  const langNote = language && language !== 'en' ? ` (${language})` : '';
-  const shown = guestMessageEnglish || guestMessage;
-  return `*${label}* — web chat${langNote}\n\n${shown}\n\n_Reply directly to this message to respond to the guest._`;
-}
-
-// Notifies staff on WhatsApp for any tier that needs a human — same three
-// tiers that get the pending/dismissed lifecycle in the dashboard queue.
-// Captures the WhatsApp message id Meta assigns so a reply-with-quote from
-// staff can be traced back to the exact conversation (see routes/whatsapp.js).
-async function notifyStaffViaWhatsApp({ hotel, conversationId, tier, guestMessage, guestMessageEnglish, language }) {
-  if (!['urgent', 'needs_approval', 'human_requested', 'booking'].includes(tier)) return;
-  if (!hotel.whatsapp_enabled || !hotel.staff_whatsapp_number || !hotel.whatsapp_phone_number_id || !hotel.whatsapp_access_token) return;
-  try {
-    const text = buildStaffNotification({ tier, guestMessageEnglish, guestMessage, language });
-    const waRes = await whatsapp.sendMessage({
-      phoneNumberId: hotel.whatsapp_phone_number_id,
-      accessToken: hotel.whatsapp_access_token,
-      to: hotel.staff_whatsapp_number,
-      text,
-    });
-    const waMessageId = waRes?.messages?.[0]?.id;
-    if (waMessageId) {
-      await query(
-        'INSERT INTO whatsapp_message_links (id, hotel_id, conversation_id, wa_message_id) VALUES ($1, $2, $3, $4)',
-        [nanoid(12), hotel.id, conversationId, waMessageId]
-      );
-    }
-  } catch (e) {
-    // Never let a WhatsApp notification failure break the guest's reply
-    console.warn('[message] staff WhatsApp notification failed', e.message);
-  }
-}
 
 // Guest session id comes from the widget (localStorage) or is issued fresh below.
 // POST /message — text message from guest
@@ -89,7 +49,7 @@ router.post('/message', loadHotel, async (req, res) => {
     // while paused, so staff get notified of each new message a guest sends
     // while waiting for a human, not just the first one.
     // A guest opening the booking form is not a booking yet: POST /booking notifies.
-    if (result.tier !== 'booking') await notifyStaffViaWhatsApp({
+    if (result.tier !== 'booking') await notifyStaff({
       hotel: req.hotel, conversationId, tier: result.tier,
       guestMessage, guestMessageEnglish: result.guestMessageEnglish, language: result.detectedLanguage,
     });
@@ -327,17 +287,17 @@ router.post('/booking', loadHotel, async (req, res) => {
   const p = result.booking.payload;
   if (!result.created) return res.json({ ok: true, bookingId: result.booking.id, alreadySent: true });
 
-  const requestText = `Booking request: ${bookings.summary(p)}.`;
-  const ackEn = `Thank you! Your request has been sent: ${bookings.summary(p)}. It is not confirmed yet. Our team will reply to you here.`;
+  const requestText = bookings.requestLine(p);
+  const ackEn = bookings.thanksLine(p);
   const ack = (!storedLanguage || storedLanguage === 'en') ? ackEn : await translate(ackEn, storedLanguage).catch(() => ackEn);
   await query(
     `INSERT INTO messages (id, conversation_id, role, content_original, content_english, tier, created_at)
      VALUES ($1, $3, 'guest', $4, NULL, 'booking', NOW()), ($2, $3, 'agent', $5, $6, 'booking', NOW() + INTERVAL '1 millisecond')`,
     [nanoid(12), nanoid(12), conversationId, requestText, ack, ackEn]
   );
-  await notifyStaffViaWhatsApp({
+  await notifyStaff({
     hotel: req.hotel, conversationId, tier: 'booking', language: storedLanguage,
-    guestMessage: `${bookings.summary(p)}\nName: ${p.name}\nContact: ${p.contact}${p.note ? `\nNote: ${p.note}` : ''}\n\nConfirm or decline it in the Eazicon dashboard.`,
+    guestMessage: bookings.staffLine(p),
   });
   res.json({ ok: true, bookingId: result.booking.id, requestText, guestReply: ack });
 });
