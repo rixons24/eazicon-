@@ -14,7 +14,7 @@ function requireKey() {
 
 async function translate(text, targetLang, languageNames) {
   const targetName = languageNames[targetLang] || targetLang;
-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const prompt = `Translate the following text to ${targetName}. Reply with ONLY the translation — no preamble, no quotes, no explanation.\n\nText: ${text}`;
 
   const res = await fetch(
