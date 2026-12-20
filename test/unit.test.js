@@ -152,17 +152,25 @@ test('Swahili lines guests always see are hand-written and match the English in 
     if (tier !== 'limit_reached') assert.ok(await fixedLine(line, 'sw'), `${tier} has no Swahili line`);
   }
   const sent = await fixedLine('Thank you! Your request has been sent: Garden double, 3 nights. It is not confirmed yet. Our team will reply to you here.', 'sw', async () => 'Garden double, usiku 3');
-  assert.equal(sent, 'Asante! Ombi lako limetumwa: Garden double, usiku 3. Bado halijathibitishwa. Timu yetu itakujibu hapa.');
+  assert.equal(sent, 'Asante! Request yako imetumwa: Garden double, usiku 3. Bado haijawa confirmed. Team yetu itakujibu hapa.');
   assert.match(require('fs').readFileSync(require.resolve('../src/services/bookings'), 'utf8'), /Thank you! Your request has been sent: \$\{summary\(p\)\}\. It is not confirmed yet\. Our team will reply to you here\./);
   const bookings = require('fs').readFileSync(require.resolve('../src/services/bookings'), 'utf8');
   for (const [en, sw] of [
-    ['Good news! Your booking is confirmed:', 'Habari njema! Booking yako imethibitishwa:'],
-    ["We're sorry, we can't take this booking:", 'Samahani, hatuwezi kupokea booking hii:'],
-    ['Your booking has been cancelled:', 'Booking yako imeghairiwa:'],
+    ['Good news! Your booking is confirmed:', 'Habari njema! Booking yako iko confirmed:'],
+    ["We're sorry, we can't take this booking:", 'Samahani, hatuwezi kuchukua booking hii:'],
+    ['Your booking has been cancelled:', 'Booking yako imekuwa cancelled:'],
   ]) {
     assert.ok(bookings.includes(en));
     assert.equal(await fixedLine(`${en} Garden double, 3 nights. See you soon!`, 'sw', async () => 'Garden double, usiku 3. Karibu!'), `${sw} Garden double, usiku 3. Karibu!`);
   }
   assert.equal(await fixedLine('Hello', 'sw'), null);
   assert.equal(await fixedLine('Let me check on that and get back to you shortly.', 'de'), null);
+});
+
+test('the AI gets a calendar with the right weekdays', () => {
+  const { calendar } = require('../src/services/bookings');
+  const text = calendar('2026-12-20');
+  assert.match(text, /^Today is Sunday 2026-12-20\. /);
+  assert.match(text, /Wednesday 2026-12-23.*Friday 2026-12-25.*Friday 2027-01-01/);
+  assert.equal((text.match(/\d{4}-\d{2}-\d{2}/g) || []).length, 15);
 });
