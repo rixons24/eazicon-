@@ -16,6 +16,7 @@
 
 const groq = require('./groq');
 const gemini = require('./gemini');
+const { fixedLine } = require('./languageStyle');
 const { protectTimes, readSwahiliTimes } = require('./clock');
 
 const LANGUAGE_NAMES = {
@@ -40,6 +41,9 @@ function finish(translated, source, restore) {
 
 async function translate(original, targetLang) {
   if (!original || !targetLang) return original;
+  const fixed = await fixedLine(original, targetLang, translate);
+  if (fixed) return fixed;
+
   const source = targetLang === 'en' ? readSwahiliTimes(original) : original;
   const { text, restore } = protectTimes(source, targetLang);
 
