@@ -80,6 +80,12 @@
     background: var(--navy); color: #fff; padding: 12px 24px;
     display: flex; align-items: center; gap: 20px;
   }
+  .booking-status { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 100px; font-size: 12px; font-weight: 600; background: rgba(217,119,6,0.15); color: #92500a; }
+  .booking-status.confirmed { background: rgba(22,128,80,0.14); color: #11683f; }
+  .booking-status.declined { background: rgba(10,46,74,0.08); color: var(--text-dim); }
+  .room-full { color: #a3372b !important; font-weight: 500; }
+  .booking-status.cancelled { background: rgba(10,46,74,0.08); color: var(--text-dim); }
+  .booking-reply { width: 100%; margin: 10px 0; padding: 10px 12px; border: 1px solid rgba(10,46,74,0.2); border-radius: 8px; font: inherit; font-size: 14px; }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
   .brand-mark { width: 40px; height: 30px; flex-shrink: 0; }
   .brand span { position: relative; top: 5px; } /* level with the bar of the "e" */
@@ -358,6 +364,8 @@
   <nav class="tabs">
     <button class="tab-btn active" data-tab="overview">Overview</button>
     <button class="tab-btn" data-tab="queue">Message queue<span class="badge" id="queueBadge" style="display:none;">0</span></button>
+    <button class="tab-btn" data-tab="bookings">Bookings<span class="badge" id="bookingsBadge" style="display:none;">0</span></button>
+    <button class="tab-btn" data-tab="rooms">Rooms</button>
     <button class="tab-btn" data-tab="knowledge">Knowledge base</button>
     <button class="tab-btn" data-tab="operators">Operators</button>
     <button class="tab-btn" data-tab="guests">Guests</button>
@@ -515,6 +523,46 @@
         <p class="status-line" id="opStatus"></p>
       </div>
       <div id="opList"></div>
+    </section>
+
+    <!-- Rooms -->
+    <section class="tab-panel" id="tab-rooms">
+      <div class="panel-head">
+        <div>
+          <h2>Rooms</h2>
+          <p>Guests can ask to book or upgrade to these rooms in the chat. Eazicon only counts bookings you confirm here, so always check your own calendar and Booking.com before you confirm.</p>
+        </div>
+      </div>
+      <div class="add-form">
+        <h3>Add a room type</h3>
+        <div class="form-row">
+          <div class="form-group"><label for="rmName">Name</label><input type="text" id="rmName" maxlength="80" placeholder="Double room, sea view"></div>
+          <div class="form-group"><label for="rmDesc">Short description (guests see this)</label><input type="text" id="rmDesc" maxlength="300" placeholder="King bed, balcony, breakfast included"></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="rmPrice">Price per night</label><input type="number" id="rmPrice" min="0" step="any" placeholder="80"></div>
+          <div class="form-group"><label for="rmCurrency">Currency</label><select id="rmCurrency"><option>USD</option><option>TZS</option><option>EUR</option></select></div>
+        </div>
+        <div class="form-row">
+          <div class="form-group"><label for="rmGuests">Guests per room</label><input type="number" id="rmGuests" min="1" max="20" value="2"></div>
+          <div class="form-group"><label for="rmQty">How many of these rooms you have</label><input type="number" id="rmQty" min="1" max="500" value="1"></div>
+        </div>
+        <button class="btn-primary" style="width: auto; padding: 10px 22px;" onclick="addRoom()">Add room</button>
+        <p class="status-line" id="rmStatus"></p>
+      </div>
+      <div id="roomList"></div>
+    </section>
+
+    <!-- Bookings -->
+    <section class="tab-panel" id="tab-bookings">
+      <div class="panel-head">
+        <div>
+          <h2>Bookings</h2>
+          <p>Requests guests sent from the chat. Nothing is booked until you confirm it, and your answer goes to the guest in their language.</p>
+        </div>
+        <button class="btn-ghost" onclick="loadBookings()">↻ Refresh</button>
+      </div>
+      <div id="bookingList"></div>
     </section>
 
     <!-- Guest insights -->
@@ -834,6 +882,8 @@
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
     if (name === 'knowledge') { loadKnowledge(); loadDiscoveryQuestions(); }
     else if (name === 'operators') loadOperators();
+    else if (name === 'bookings') loadBookings();
+    else if (name === 'rooms') loadRooms();
     else if (name === 'guests') loadGuestInsights();
     else if (name === 'settings') loadSettings();
     else if (name === 'queue') loadQueue();
@@ -867,6 +917,119 @@
       renderQueue(latestQueueMessages);
       renderOverviewRecent(latestQueueMessages);
     } catch (e) { console.error(e); }
+    if (document.querySelector('.tab-btn.active')?.dataset.tab !== 'bookings') loadBookings();
+  }
+
+  // ---- Rooms ----
+  async function loadRooms() {
+    try {
+      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/rooms`);
+      const data = await res.json();
+      document.getElementById('roomList').innerHTML = data.rooms.length ? data.rooms.map(r => `
+        <div class="kb-item">
+          <div class="q">${escapeHtml(r.name)}</div>
+          <div class="a">${r.price === null ? 'Price not set' : `${escapeHtml(r.currency)} ${Number(r.price).toLocaleString('en')} per night`} · up to ${Number(r.max_guests)} guests · ${Number(r.quantity)} ${r.quantity === 1 ? 'room' : 'rooms'}</div>
+          ${r.description ? `<div class="a">${escapeHtml(r.description)}</div>` : ''}
+          <div class="item-actions"><button class="btn-danger" onclick="removeRoom('${escapeHtml(r.id)}')">Remove</button></div>
+        </div>`).join('') : '<div class="list-empty">No rooms yet. Add your room types so guests can ask to book them.</div>';
+    } catch (e) { console.error(e); }
+  }
+
+  async function addRoom() {
+    const status = document.getElementById('rmStatus');
+    const get = (id) => document.getElementById(id).value.trim();
+    try {
+      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/rooms`, { method: 'POST', body: JSON.stringify({
+        name: get('rmName'), description: get('rmDesc'), price: get('rmPrice'), currency: get('rmCurrency'), maxGuests: get('rmGuests'), quantity: get('rmQty'),
+      }) });
+      if (!res.ok) throw new Error((await res.json()).error || 'That did not save.');
+      ['rmName', 'rmDesc', 'rmPrice'].forEach(id => { document.getElementById(id).value = ''; });
+      status.className = 'status-line ok';
+      status.textContent = 'Room added.';
+      loadRooms();
+    } catch (e) {
+      status.className = 'status-line err';
+      status.textContent = e.message;
+    }
+  }
+
+  async function removeRoom(id) {
+    if (!confirm('Remove this room type? Guests can no longer ask for it. Existing bookings stay.')) return;
+    await api(`/dashboard/rooms/${id}`, { method: 'DELETE' });
+    loadRooms();
+  }
+
+  // ---- Bookings ----
+  async function loadBookings() {
+    if (!CURRENT_HOTEL_ID) return;
+    try {
+      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/bookings`);
+      if (!res.ok) throw new Error('Could not load bookings');
+      const data = await res.json();
+      const badge = document.getElementById('bookingsBadge');
+      badge.textContent = data.pending;
+      badge.style.display = data.pending ? 'inline-block' : 'none';
+      const list = document.getElementById('bookingList');
+      list.innerHTML = data.bookings.length
+        ? data.bookings.map(renderBooking).join('')
+        : '<div class="list-empty">No booking requests yet. Guests can book what you add under Operators and Rooms.</div>';
+    } catch (e) { console.error(e); }
+  }
+
+  function renderBooking(b) {
+    const p = b.payload;
+    const short = (d) => new Date(`${d}T00:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+    const stay = p.kind === 'room' || p.kind === 'upgrade';
+    const day = stay ? `${short(p.checkIn)} to ${short(p.checkOut)}` : short(p.date);
+    const title = p.kind === 'upgrade' ? `Upgrade: ${p.fromRoom} to ${p.activity}` : `${p.rooms > 1 ? `${p.rooms} x ` : ''}${p.activity}`;
+    const size = [stay ? `${p.nights} ${p.nights === 1 ? 'night' : 'nights'}` : '', p.people ? `${p.people} ${stay ? (p.people === 1 ? 'guest' : 'guests') : (p.people === 1 ? 'person' : 'people')}` : ''].filter(Boolean).join(' · ');
+    const needed = p.rooms || 1;
+    const room = b.rooms_left === undefined ? '' : b.rooms_left < needed
+      ? '<div class="a room-full">Looks full for these dates. Check your calendar before you confirm.</div>'
+      : `<div class="a">Eazicon counts ${Number(b.rooms_left)} free for these dates. Also check Booking.com and your own calendar.</div>`;
+    const label = { pending: 'Waiting for you', confirmed: 'Confirmed', declined: 'Declined', cancelled: 'Cancelled' }[b.status] || b.status;
+    const money = p.total === null || p.total === undefined ? 'Price not set' : `${escapeHtml(p.currency)} ${Number(p.total).toLocaleString('en')}`;
+    return `
+      <div class="kb-item booking-item">
+        <div class="q">${escapeHtml(title)} <span class="booking-status ${escapeHtml(b.status)}">${escapeHtml(label)}</span></div>
+        <div class="a"><strong>${escapeHtml(day)}</strong> · ${escapeHtml(size)} · ${p.kind === 'upgrade' && p.total !== null ? 'extra ' : ''}${money}</div>
+        <div class="a">${escapeHtml(p.name)} · ${escapeHtml(p.contact)}</div>
+        ${room}
+        ${b.guest_notified === false ? '<div class="a room-full">The guest has not been told. Please contact them yourself.</div>' : ''}
+        ${p.note ? `<div class="a">Guest note: ${escapeHtml(p.note)}</div>` : ''}
+        ${b.staff_note ? `<div class="a">Your message: ${escapeHtml(b.staff_note)}</div>` : ''}
+        ${b.status === 'pending' ? `
+          <input class="booking-reply" type="text" id="booking-note-${escapeHtml(b.id)}" maxlength="300" aria-label="Message to the guest" placeholder="Add a message for the guest, e.g. pickup at 8 AM (optional)">
+          <div class="item-actions">
+            <button class="btn-primary" style="width: auto; padding: 9px 18px;" onclick="answerBooking('${escapeHtml(b.id)}', 'confirm', this)">Confirm</button>
+            <button class="btn-danger" onclick="answerBooking('${escapeHtml(b.id)}', 'decline', this)">Decline</button>
+          </div>` : ''}
+        ${b.status === 'confirmed' ? `<div class="item-actions"><button class="btn-danger" onclick="answerBooking('${escapeHtml(b.id)}', 'cancel', this)">Cancel booking</button></div>` : ''}
+        <p class="status-line err"></p>
+      </div>`;
+  }
+
+  async function answerBooking(id, action, btn, force = false) {
+    if (action === 'cancel' && !confirm('Cancel this confirmed booking? The guest will be told.')) return;
+    const item = btn.closest('.booking-item');
+    const buttons = item.querySelectorAll('button');
+    buttons.forEach(b => b.disabled = true);
+    try {
+      const note = document.getElementById(`booking-note-${id}`)?.value.trim() || '';
+      const res = await api(`/dashboard/bookings/${id}/${action}`, { method: 'POST', body: JSON.stringify({ note, force }) });
+      const data = await res.json().catch(() => ({}));
+      if (res.status === 409 && data.error === 'full') {
+        buttons.forEach(b => b.disabled = false);
+        if (confirm('This room type looks full for these dates. Confirm anyway?')) await answerBooking(id, action, btn, true);
+        return;
+      }
+      if (!res.ok && res.status !== 409) throw new Error('That did not save. Please try again.');
+      if (data.delivered === false) alert(data.reason);
+      loadBookings();
+    } catch (e) {
+      item.querySelector('.status-line').textContent = e.message;
+      buttons.forEach(b => b.disabled = false);
+    }
   }
 
   // Clicking a stat card jumps to the Message queue tab, filtered to that
@@ -936,7 +1099,7 @@
   // Display labels — "needs_approval" reads as "Needs attention" everywhere in
   // the dashboard, since that's clearer than "approval" (which implies staff
   // are approving a purchase or similar, not just reviewing a draft reply).
-  const DASH_TIER_LABEL = { auto: 'Auto answered', needs_approval: 'Needs attention', urgent: 'Urgent', itinerary: 'Itinerary', human_requested: 'Wants a human', limit_reached: 'Limit reached' };
+  const DASH_TIER_LABEL = { auto: 'Auto answered', needs_approval: 'Needs attention', urgent: 'Urgent', itinerary: 'Itinerary', booking: 'Booking', human_requested: 'Wants a human', limit_reached: 'Limit reached' };
 
   function renderMessage(m, compact = false) {
     const isPending = m.approval_status === 'pending';
@@ -1045,7 +1208,7 @@
     if (edited) body.editedText = document.getElementById(`edit-text-${id}`).value;
     try {
       const res = await api(`/dashboard/messages/${id}/approve`, {method: 'POST', body: JSON.stringify(body)});
-      if (!res.ok) throw new Error('Approve failed');
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Approve failed');
       const el = findMsgItemEl(id);
       if (el) el.remove();
       loadQueue(); // reconcile counts/badges in the background

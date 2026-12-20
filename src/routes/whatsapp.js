@@ -159,6 +159,7 @@ router.post('/:hotelId', async (req, res) => {
       guestLanguage: null, // WhatsApp doesn't tell us the guest's language any more than the web widget does
       storedLanguage,
       aiPaused,
+      whatsappGuest: normalizePhone(guestPhone),
     });
 
     await guestProfile.recordInteraction({
@@ -172,7 +173,7 @@ router.post('/:hotelId', async (req, res) => {
     if (!result.guestReplyText) return;
 
     let replyText = result.guestReplyText;
-    if (isNew && !result.limitReached) {
+    if (isNew && !result.limitReached && result.tier !== 'booking') {
       try {
         const question = await discoveryQuestions.maybeAppendQuestion({ hotelId: hotel.id, conversationId, tier: result.tier });
         if (question) {
