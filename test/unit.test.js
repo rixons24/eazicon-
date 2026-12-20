@@ -27,6 +27,7 @@ test('questions the entry does not cover go to the AI', () => {
 test('an ambiguous match goes to the AI', () => {
   const two = [{ question: 'Pool hours?', answer: '1', keywords: ['pool'] }, { question: 'Pool towels?', answer: '2', keywords: ['pool'] }];
   assert.equal(matchKB(two, 'pool?'), null);
+  assert.equal(matchKB([two[0], { ...two[0] }], 'pool?').answer, '1');
 });
 
 test('broken things reach staff, ordinary messages do not', () => {

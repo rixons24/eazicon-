@@ -30,8 +30,9 @@ function matchKB(entries, guestMessage) {
     const known = new Set([...words(e.question), ...(e.keywords || []).flatMap(words)]);
     return asked.every(w => known.has(w));
   });
-  // Two entries fit equally well: let the AI decide rather than guess.
-  return hits.length === 1 ? hits[0] : null;
+  // Entries with different answers fit equally well: let the AI decide rather
+  // than guess. The same answer saved twice is still one answer.
+  return new Set(hits.map(e => e.answer)).size === 1 ? hits[0] : null;
 }
 
 module.exports = { matchKB };
