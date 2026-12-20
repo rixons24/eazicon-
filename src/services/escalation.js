@@ -6,6 +6,8 @@
 // "urgent" tier for cases these regexes miss (Polish/Chinese/etc. complaints).
 
 const URGENT_PATTERNS = [
+  /\b(isn|aren|won|can)['’]?t (working|work|connect|turn on)\b|\b(has|have|had|just|suddenly) stopped\b|\bstopped working\b/i,
+  /\b(wi-?fi|internet|power|electricity|water|shower|toilet|ac|air ?con)\b.{0,20}\b(down|stopped|dead|out of order)\b/i,
   /\b(not working|doesn'?t work|broken|leak|leaking|flood|smell|smells|smoke)\b/i,
   /\b(fire|emergency|urgent|asap|immediately)\b/i,
   /\b(refund|complaint|complain|unacceptable|angry|furious|terrible|awful|worst)\b/i,

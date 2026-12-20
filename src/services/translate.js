@@ -4,7 +4,7 @@
 //
 // This module lets you pick the translation backend independently of the
 // classification LLM:
-//   - TRANSLATION_PROVIDER=groq (default)   — uses GROQ_TRANSLATE_MODEL,
+//   - TRANSLATION_PROVIDER=groq (default)   — uses the provider set in ai.js,
 //     which defaults to a larger model than the free-tier classification
 //     model, since translation quality matters even for free-tier hotels.
 //   - TRANSLATION_PROVIDER=gemini           — routes to Google's Gemini API,

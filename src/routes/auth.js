@@ -2,7 +2,7 @@ const express = require('express');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { nanoid } = require('nanoid');
-const { query } = require('../db/pool');
+const { query, transaction } = require('../db/pool');
 
 const router = express.Router();
 
@@ -23,34 +23,41 @@ router.post('/signup', async (req, res) => {
     const apiKey = `kb_${nanoid(32)}`;
     const passwordHash = await bcrypt.hash(password, 10);
 
-    await query('BEGIN');
-    await query(
-      'INSERT INTO accounts (id, email, password_hash) VALUES ($1, $2, $3)',
-      [accountId, email.toLowerCase(), passwordHash]
-    );
-    await query(
-      `INSERT INTO hotels (id, account_id, name, property_type, plan, trial_started_at, api_key, branding)
-       VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-      [
-        hotelId, accountId, propertyName, propertyType || 'boutique',
-        plan || 'free',
-        plan === 'trial' ? new Date() : null,
-        apiKey,
-        JSON.stringify({ primaryColor: '#0a2e4a', accentColor: '#a6f5c0', tagline: 'Your stay, your way' }),
-      ]
-    );
-    await query('COMMIT');
+    // Paid plans start as a request: the hotel is on Free until payment is
+    // confirmed. Never trust a plan sent by the browser.
+    const requestedPlan = ['standard', 'premium'].includes(plan) ? plan : null;
+    const activePlan = plan === 'trial' ? 'trial' : 'free';
+
+    await transaction(async (query) => {
+      await query(
+        'INSERT INTO accounts (id, email, password_hash) VALUES ($1, $2, $3)',
+        [accountId, email.toLowerCase(), passwordHash]
+      );
+      await query(
+        `INSERT INTO hotels (id, account_id, name, property_type, plan, trial_started_at, api_key, branding, requested_plan)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          hotelId, accountId, propertyName, propertyType || 'boutique',
+          activePlan,
+          activePlan === 'trial' ? new Date() : null,
+          apiKey,
+          JSON.stringify({ primaryColor: '#0a2e4a', accentColor: '#a6f5c0', tagline: 'Your stay, your way' }),
+          requestedPlan,
+        ]
+      );
+    });
 
     const token = jwt.sign({ accountId, email }, process.env.JWT_SECRET, { expiresIn: '30d' });
     res.json({
       token,
       hotelId,
       apiKey,
+      plan: activePlan,
+      requestedPlan,
       embedSnippet: `<script src="${req.protocol}://${req.get('host')}/widget.js" data-hotel-id="${hotelId}" async></script>`,
       chatUrl: `${req.protocol}://${req.get('host')}/chat/${hotelId}`,
     });
   } catch (e) {
-    await query('ROLLBACK').catch(() => {});
     if (e.code === '23505') return res.status(409).json({ error: 'email already registered' });
     console.error('[signup] error', e);
     res.status(500).json({ error: 'signup failed' });

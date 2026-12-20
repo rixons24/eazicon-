@@ -172,7 +172,7 @@ router.post('/:hotelId', async (req, res) => {
     if (!result.guestReplyText) return;
 
     let replyText = result.guestReplyText;
-    if (isNew) {
+    if (isNew && !result.limitReached) {
       try {
         const question = await discoveryQuestions.maybeAppendQuestion({ hotelId: hotel.id, conversationId, tier: result.tier });
         if (question) {

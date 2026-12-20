@@ -64,6 +64,12 @@ router.patch('/hotels/:hotelId', async (req, res) => {
   const hotel = await ownedHotel(req.account.accountId, req.params.hotelId);
   if (!hotel) return res.status(404).json({ error: 'not found' });
   const { name, propertyType, plan, voiceReplyEnabled, branding, languages } = req.body;
+
+  // A hotel can move itself to Free. Anything else is recorded as a request
+  // and activated after payment (npm run set-plan).
+  const wantsChange = !!plan && plan !== hotel.plan;
+  const newPlan = wantsChange && plan === 'free' ? 'free' : null;
+  const requestedPlan = wantsChange && ['standard', 'premium'].includes(plan) ? plan : null;
   await query(
     `UPDATE hotels SET
        name = COALESCE($1, name),
@@ -71,11 +77,12 @@ router.patch('/hotels/:hotelId', async (req, res) => {
        plan = COALESCE($3, plan),
        voice_reply_enabled = COALESCE($4, voice_reply_enabled),
        branding = COALESCE($5, branding),
-       languages = COALESCE($6, languages)
+       languages = COALESCE($6, languages),
+       requested_plan = CASE WHEN $3::text = 'free' THEN NULL ELSE COALESCE($8, requested_plan) END
      WHERE id = $7`,
-    [name, propertyType, plan, voiceReplyEnabled, branding ? JSON.stringify(branding) : null, languages, hotel.id]
+    [name, propertyType, newPlan, voiceReplyEnabled, branding ? JSON.stringify(branding) : null, languages, hotel.id, requestedPlan]
   );
-  res.json({ ok: true });
+  res.json({ ok: true, plan: newPlan || hotel.plan, requestedPlan });
 });
 
 // PATCH /dashboard/hotels/:hotelId/whatsapp — separate endpoint so the
