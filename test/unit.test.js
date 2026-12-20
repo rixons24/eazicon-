@@ -77,9 +77,51 @@ test('a failing Gemini falls back once, then is skipped for a while', async (t) 
   assert.equal(geminiCalls, 2);
 });
 
-test('translations carry the Swahili clock rule, other languages do not', () => {
-  const { clockRules } = require('../src/services/clockRules');
-  assert.match(clockRules('sw'), /AM or PM/);
-  assert.match(clockRules('en'), /saa tano asubuhi/);
-  assert.equal(clockRules('pl'), '');
+test('clock times are converted in code for Swahili', () => {
+  const { protectTimes, readSwahiliTimes } = require('../src/services/clock');
+  const sw = (s) => { const p = protectTimes(s, 'sw'); return p.restore(p.text); };
+  assert.equal(sw('Check-out is at 11 AM.'), 'Check-out is at saa tano asubuhi (11:00 AM).');
+  assert.equal(sw('Open from 8 AM to 8 PM.'), 'Open from saa mbili asubuhi (8:00 AM) to saa mbili usiku (8:00 PM).');
+  assert.equal(sw('7:00 to 10:30 AM'), 'saa moja asubuhi (7:00 AM) to saa nne na nusu asubuhi (10:30 AM)');
+  assert.equal(sw('Lunch 11-2 PM'), 'Lunch saa tano asubuhi (11:00 AM)-saa nane mchana (2:00 PM)');
+  assert.equal(sw('Closes at 5:45 p.m.'), 'Closes at saa kumi na mbili kasoro robo jioni (5:45 PM).');
+  assert.equal(sw('Bar until 12 AM, lunch at 12 PM'), 'Bar until saa sita usiku (12:00 AM), lunch at saa sita mchana (12:00 PM)');
+  assert.equal(sw('At 5 p.m. we open.'), 'At saa kumi na moja jioni (5:00 PM) we open.');
+  assert.equal(sw('Dinner at 19:30.'), 'Dinner at saa moja na nusu usiku (7:30 PM).');
+  assert.equal(sw('From 7:00 at $10.50 for 2 people'), 'From 7:00 at $10.50 for 2 people');
+
+  const p = protectTimes('Check-out is at 11 AM.', 'sw');
+  assert.equal(p.restore('Kuondoka ni saa {{T1}}.'), 'Kuondoka ni saa tano asubuhi (11:00 AM).');
+  assert.throws(() => p.restore('Kuondoka ni saa 11 asubuhi.'));
+  assert.equal(protectTimes('11 AM', 'pl').text, '11 AM');
+
+  for (const [spoken, time] of [['saa tano asubuhi', '11:00 AM'], ['saa mbili usiku', '8:00 PM'], ['saa kumi na moja jioni', '5:00 PM'],
+    ['saa kumi na moja alfajiri', '5:00 AM'], ['saa sita mchana', '12:00 PM'], ['saa sita usiku', '12:00 AM'], ['saa saba mchana', '1:00 PM'],
+    ['saa nne na nusu usiku', '10:30 PM'], ['saa tano mchana', '11:00 AM'], ['saa nane usiku', '2:00 AM']]) {
+    assert.equal(readSwahiliTimes(spoken), time, spoken);
+  }
+});
+
+test('a broken translation is rejected and the other provider is used', async (t) => {
+  const saved = { ...process.env };
+  const realFetch = global.fetch;
+  t.after(() => { process.env = saved; global.fetch = realFetch; });
+  Object.assign(process.env, { TRANSLATION_PROVIDER: 'gemini', GEMINI_API_KEY: 'g', GEMINI_MODEL: 'gemini-3.5-flash-lite', AI_PROVIDER: 'groq', AI_API_KEY: 'k' });
+  let gemini = '';
+  let groq = '';
+  global.fetch = async (url) => (url.includes('googleapis')
+    ? Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: gemini.slice(0, 5) }, { text: gemini.slice(5) }] } }] })
+    : Response.json({ choices: [{ message: { content: groq } }] }));
+  delete require.cache[require.resolve('../src/services/translate')];
+  const translate = require('../src/services/translate');
+  const source = 'Check-out is at 11 AM.';
+  gemini = 'Kuondoka ni {{T1}}.';
+  assert.equal(await translate(source, 'sw'), 'Kuondoka ni saa tano asubuhi (11:00 AM).');
+  groq = 'Muda wa kuondoka ni {{T1}}.';
+  for (const bad of ['Kuondoka ni saa 11 asubuhi.', 'Kuondoka ni {{T1}}. Tujulis']) {
+    gemini = bad;
+    assert.equal(await translate(source, 'sw'), 'Muda wa kuondoka ni saa tano asubuhi (11:00 AM).');
+  }
+  groq = 'Kuondoka ni saa 11 asubuhi.';
+  await assert.rejects(translate(source, 'sw'));
 });
