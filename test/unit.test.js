@@ -66,7 +66,7 @@ test('a failing Gemini falls back once, then is skipped for a while', async (t) 
       assert.ok(opts.signal);
       assert.equal(JSON.parse(opts.body).generationConfig.thinkingConfig.thinkingLevel, 'low');
       if (!geminiOk) throw new Error('timeout');
-      return Response.json({ candidates: [{ content: { parts: [{ text: 'from gemini' }] } }] });
+      return Response.json({ candidates: [{ content: { parts: [{ text: JSON.stringify({ translation: 'from gemini' }) }] } }] });
     }
     return Response.json({ choices: [{ message: { content: 'from groq' } }] });
   };
@@ -110,8 +110,9 @@ test('a broken translation is rejected and the other provider is used', async (t
   Object.assign(process.env, { TRANSLATION_PROVIDER: 'gemini', GEMINI_API_KEY: 'g', GEMINI_MODEL: 'gemini-3.5-flash-lite', AI_PROVIDER: 'groq', AI_API_KEY: 'k' });
   let gemini = '';
   let groq = '';
+  const answer = () => JSON.stringify({ translation: gemini });
   global.fetch = async (url) => (url.includes('googleapis')
-    ? Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: gemini.slice(0, 5) }, { text: gemini.slice(5) }] } }] })
+    ? Response.json({ candidates: [{ finishReason: 'STOP', content: { parts: [{ text: answer().slice(0, 5) }, { text: answer().slice(5) }] } }] })
     : Response.json({ choices: [{ message: { content: groq } }] }));
   delete require.cache[require.resolve('../src/services/translate')];
   const translate = require('../src/services/translate');
@@ -125,6 +126,21 @@ test('a broken translation is rejected and the other provider is used', async (t
   }
   groq = 'Kuondoka ni saa 11 asubuhi.';
   await assert.rejects(translate(source, 'sw'));
+
+  // Seen live: three drafts, a Persian word and the model's own notes.
+  const price = 'Our Sample Reef Snorkeling is $35 per person.';
+  groq = 'Snorkeling yetu ni dola 35 kwa kila mtu.';
+  for (const bad of [
+    "Huduma yetu ya snorkeling kwenye Sample Reef in هزینه $35 kwa mtu mmoja. / Safari yetu ni dola 35 kwa kila mtu. Wait, let's keep it very natural like Tanzanian hotel staff: Gharama ni dola 35 kwa kila mtu.",
+    'Snorkeling ni dola 35. / Snorkeling yetu ni dola 35 kwa mtu.',
+    'Snorkeling ni هزینه $35 kwa mtu.',
+    "Wait, let's keep it natural: snorkeling ni $35.",
+  ]) {
+    gemini = bad;
+    assert.equal(await translate(price, 'sw'), groq);
+  }
+  gemini = 'الغطس بسعر 35 دولارًا للشخص.';
+  assert.equal(await translate(price, 'ar'), gemini);
 });
 
 test('Swahili lines guests always see are hand-written and match the English in the code', async () => {
