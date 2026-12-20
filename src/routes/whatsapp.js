@@ -10,6 +10,7 @@
 // that exists on the web widget's premium tier, just not wired up for this
 // channel yet either.
 
+const crypto = require('crypto');
 const asyncRouter = require('../asyncRouter');
 const { nanoid } = require('nanoid');
 const { query } = require('../db/pool');
@@ -92,6 +93,16 @@ async function handleStaffReply(hotel, message) {
   // send anything back over WhatsApp for this direction.
 }
 
+// Anyone can post to a webhook address. Only Meta and the hotel know the app
+// secret, so a correct signature proves that Meta sent exactly this message.
+// Without a saved secret nothing is accepted.
+function signedByMeta(req, secret) {
+  if (!secret || !req.rawBody) return false;
+  const expected = Buffer.from(`sha256=${crypto.createHmac('sha256', secret).update(req.rawBody).digest('hex')}`);
+  const given = Buffer.from(req.get('x-hub-signature-256') || '');
+  return given.length === expected.length && crypto.timingSafeEqual(given, expected);
+}
+
 // GET /webhooks/whatsapp/:hotelId — Meta's verification handshake, run once
 // when the hotel registers this URL in their Meta app dashboard. Meta sends
 // hub.mode, hub.verify_token, hub.challenge as query params; respond with
@@ -112,14 +123,19 @@ router.get('/:hotelId', async (req, res) => {
 
 // POST /webhooks/whatsapp/:hotelId — incoming message events from Meta.
 router.post('/:hotelId', async (req, res) => {
+  const hotel = await loadHotelForWebhook(req.params.hotelId);
+  if (!hotel || !signedByMeta(req, hotel.whatsapp_app_secret)) {
+    if (hotel?.whatsapp_enabled) console.warn(`[whatsapp] refused a message without a valid Meta signature for hotel ${hotel.id}`);
+    return res.sendStatus(401);
+  }
+
   // Always 200 immediately-ish — Meta retries aggressively on non-2xx
   // responses, and we don't want a slow LLM call to trigger duplicate
   // delivery. Errors are logged, not surfaced to Meta.
   res.sendStatus(200);
 
   try {
-    const hotel = await loadHotelForWebhook(req.params.hotelId);
-    if (!hotel || !hotel.whatsapp_enabled) return;
+    if (!hotel.whatsapp_enabled) return;
 
     const entry = req.body?.entry?.[0];
     const change = entry?.changes?.[0];

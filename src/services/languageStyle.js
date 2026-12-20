@@ -21,17 +21,29 @@ const FIXED = {
   },
 };
 
-const REQUEST_SENT = /^Thank you! Your request has been sent: (.+)\. It is not confirmed yet\. Our team will reply to you here\.$/s;
+// The details after the colon (dates, guests, a note from staff) still go
+// through `translate`. The English is in bookings.js.
+const WITH_DETAILS = {
+  sw: [
+    [/^Thank you! Your request has been sent: (.+)\. It is not confirmed yet\. Our team will reply to you here\.$/s,
+      'Asante! Ombi lako limetumwa: ', ' Bado halijathibitishwa. Timu yetu itakujibu hapa.'],
+    [/^Good news! Your booking is confirmed: (.+)$/s, 'Habari njema! Booking yako imethibitishwa: ', ''],
+    [/^We're sorry, we can't take this booking: (.+)$/s, 'Samahani, hatuwezi kupokea booking hii: ', ''],
+    [/^Your booking has been cancelled: (.+)$/s, 'Booking yako imeghairiwa: ', ''],
+  ],
+};
 
-// Returns the hand-written line, or null. For a sent request only the details
-// in the middle (dates, guests) still go through `translate`.
+// Returns the hand-written line, or null.
 async function fixedLine(text, targetLang, translate) {
   const line = FIXED[targetLang]?.[text];
   if (line) return line;
-  const sent = targetLang === 'sw' && text.match(REQUEST_SENT);
-  if (!sent) return null;
-  const details = await translate(sent[1], targetLang);
-  return `Asante! Ombi lako limetumwa: ${details.replace(/\.\s*$/, '')}. Bado halijathibitishwa. Timu yetu itakujibu hapa.`;
+  for (const [pattern, before, after] of WITH_DETAILS[targetLang] || []) {
+    const match = text.match(pattern);
+    if (!match) continue;
+    const details = (await translate(match[1], targetLang)).trim();
+    return `${before}${details}${/[.!?]$/.test(details) ? '' : '.'}${after}`;
+  }
+  return null;
 }
 
 module.exports = { styleRule, fixedLine };

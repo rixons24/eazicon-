@@ -46,6 +46,17 @@ waits for staff on the Bookings page. Availability counts only bookings
 confirmed in Eazicon; `roomsLeft()` in `src/services/rooms.js` is the place to
 connect a hotel system such as UhuruPMS.
 
+## WhatsApp security
+
+Each hotel saves the App secret of its Meta app in Settings. Messages to the
+webhook are refused unless Meta signed them with that secret, and WhatsApp can't
+be enabled without it.
+
+## Contact page
+
+Messages are saved in `contact_messages`. Set `OWNER_ACCOUNT_ID` to your own
+account id to read them under Website messages in the dashboard.
+
 ## Plans
 
 Hotels can't put themselves on a paid plan. Choosing one records a request.

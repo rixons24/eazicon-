@@ -370,6 +370,7 @@
     <button class="tab-btn" data-tab="operators">Operators</button>
     <button class="tab-btn" data-tab="guests">Guests</button>
     <button class="tab-btn" data-tab="settings">Settings</button>
+    <button class="tab-btn" data-tab="contact" id="contactTab" style="display:none;">Website messages<span class="badge" id="contactBadge" style="display:none;">0</span></button>
   </nav>
 
   <main class="content">
@@ -565,6 +566,18 @@
       <div id="bookingList"></div>
     </section>
 
+    <!-- Website messages (Eazicon owner only) -->
+    <section class="tab-panel" id="tab-contact">
+      <div class="panel-head">
+        <div>
+          <h2>Website messages</h2>
+          <p>What visitors wrote on the Eazicon contact page. Only you can see this, hotels can't.</p>
+        </div>
+        <button class="btn-ghost" onclick="loadContactMessages()">↻ Refresh</button>
+      </div>
+      <div id="contactList"></div>
+    </section>
+
     <!-- Guest insights -->
     <section class="tab-panel" id="tab-guests">
       <div class="panel-head">
@@ -734,6 +747,11 @@
           <input type="password" id="waAccessToken" placeholder="Permanent or long-lived access token">
         </div>
         <div class="form-group">
+          <label for="waAppSecret">App secret <span style="color: var(--text-faint); font-weight: 400;">(in Meta: App settings &rarr; Basic)</span></label>
+          <input type="password" id="waAppSecret" autocomplete="off" placeholder="Needed before you can enable WhatsApp">
+          <p style="font-size: 12.5px; color: var(--text-faint); margin: 6px 0 0;">Proves that a message really comes from WhatsApp, so nobody can send you fake ones.</p>
+        </div>
+        <div class="form-group">
           <label for="waVerifyToken">Verify token <span style="color: var(--text-faint); font-weight: 400;">(any string you choose)</span></label>
           <input type="text" id="waVerifyToken" placeholder="e.g. a random password you make up">
         </div>
@@ -843,6 +861,10 @@
       const res = await api('/dashboard/hotels');
       const data = await res.json();
       HOTELS = data.hotels || [];
+      if (data.isOwner) {
+        document.getElementById('contactTab').style.display = '';
+        loadContactMessages();
+      }
       if (!HOTELS.length) {
         document.querySelector('main.content').innerHTML =
           '<div class="list-empty">No properties yet. <a href="signup.html" style="color: var(--teal);">Add one</a>.</div>';
@@ -884,6 +906,7 @@
     else if (name === 'operators') loadOperators();
     else if (name === 'bookings') loadBookings();
     else if (name === 'rooms') loadRooms();
+    else if (name === 'contact') loadContactMessages();
     else if (name === 'guests') loadGuestInsights();
     else if (name === 'settings') loadSettings();
     else if (name === 'queue') loadQueue();
@@ -918,6 +941,36 @@
       renderOverviewRecent(latestQueueMessages);
     } catch (e) { console.error(e); }
     if (document.querySelector('.tab-btn.active')?.dataset.tab !== 'bookings') loadBookings();
+  }
+
+  // ---- Website messages (Eazicon owner only) ----
+  async function loadContactMessages() {
+    try {
+      const res = await api('/dashboard/contact-messages');
+      if (!res.ok) throw new Error('Could not load website messages');
+      const data = await res.json();
+      const badge = document.getElementById('contactBadge');
+      badge.textContent = data.open;
+      badge.style.display = data.open ? 'inline-block' : 'none';
+      const list = document.getElementById('contactList');
+      if (!list) return;
+      list.innerHTML = data.messages.length ? data.messages.map(m => `
+        <div class="kb-item">
+          <div class="q">${escapeHtml(m.name)}${m.handled_at ? ' <span class="booking-status confirmed">Done</span>' : ''}</div>
+          <div class="a">${escapeHtml(m.email)}${m.property ? ` · ${escapeHtml(m.property)}` : ''} · ${new Date(m.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
+          ${m.topic ? `<div class="a"><strong>${escapeHtml(m.topic)}</strong></div>` : ''}
+          <div class="a" style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(m.message)}</div>
+          <div class="item-actions">
+            <a class="btn-ghost" style="text-decoration: none;" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Your message to Eazicon')}">Reply by email</a>
+            ${m.handled_at ? '' : `<button class="btn-ghost" onclick="contactDone('${escapeHtml(m.id)}')">Mark as done</button>`}
+          </div>
+        </div>`).join('') : '<div class="list-empty">No messages yet.</div>';
+    } catch (e) { console.error(e); }
+  }
+
+  async function contactDone(id) {
+    await api(`/dashboard/contact-messages/${id}/done`, { method: 'POST' });
+    loadContactMessages();
   }
 
   // ---- Rooms ----
@@ -1511,6 +1564,8 @@
     document.getElementById('waPhoneId').value = h.whatsapp_phone_number_id || '';
     document.getElementById('waVerifyToken').value = h.whatsapp_verify_token || '';
     document.getElementById('waEnabled').checked = !!h.whatsapp_enabled;
+    document.getElementById('waAppSecret').value = '';
+    document.getElementById('waAppSecret').placeholder = h.has_whatsapp_app_secret ? 'Saved. Leave blank to keep it.' : 'Needed before you can enable WhatsApp';
     document.getElementById('waWebhookUrl').textContent = `${API_BASE}/webhooks/whatsapp/${h.id}`;
     document.getElementById('waStaffNumber').value = h.staff_whatsapp_number || '';
     updatePreview();
@@ -1645,17 +1700,20 @@
       // field always starts blank (see loadSettings), so empty here means
       // "leave the stored token alone", not "clear it".
       accessToken: accessToken || null,
+      appSecret: document.getElementById('waAppSecret').value.trim() || null,
       enabled: document.getElementById('waEnabled').checked,
       staffWhatsappNumber: document.getElementById('waStaffNumber').value.trim() || null,
     };
     try {
       const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/whatsapp`, {method: 'PATCH', body: JSON.stringify(body)});
-      if (!res.ok) throw new Error('Save failed');
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Save failed');
       const hres = await api('/dashboard/hotels');
       const hd = await hres.json();
       HOTELS = hd.hotels;
       CURRENT_HOTEL = HOTELS.find(h => h.id === CURRENT_HOTEL_ID);
       document.getElementById('waAccessToken').value = '';
+      document.getElementById('waAppSecret').value = '';
+      if (CURRENT_HOTEL.has_whatsapp_app_secret) document.getElementById('waAppSecret').placeholder = 'Saved. Leave blank to keep it.';
       status.className = 'status-line ok';
       status.textContent = 'Saved.';
       setTimeout(() => status.textContent = '', 2000);
