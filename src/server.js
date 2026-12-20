@@ -68,6 +68,7 @@ app.use((req, res) => res.status(404).json({ error: 'not found', path: req.path 
 // Error handler
 app.use((err, req, res, next) => {
   console.error('[unhandled]', err);
+  if (res.headersSent) return next(err);
   res.status(500).json({ error: 'internal server error' });
 });
 

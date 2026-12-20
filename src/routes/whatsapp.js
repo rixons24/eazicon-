@@ -10,7 +10,7 @@
 // that exists on the web widget's premium tier, just not wired up for this
 // channel yet either.
 
-const express = require('express');
+const asyncRouter = require('../asyncRouter');
 const { nanoid } = require('nanoid');
 const { query } = require('../db/pool');
 const { ensureConversation } = require('../services/conversation');
@@ -20,7 +20,7 @@ const discoveryQuestions = require('../services/discoveryQuestions');
 const translate = require('../services/translate');
 const whatsapp = require('../services/whatsapp');
 
-const router = express.Router();
+const router = asyncRouter();
 
 async function loadHotelForWebhook(hotelId) {
   const { rows } = await query('SELECT * FROM hotels WHERE id = $1', [hotelId]);

@@ -1,9 +1,9 @@
-const express = require('express');
+const asyncRouter = require('../asyncRouter');
 const QRCode = require('qrcode');
 const { query } = require('../db/pool');
 const { loadHotel } = require('../middleware/auth');
 
-const router = express.Router();
+const router = asyncRouter();
 
 // GET /chat/:hotelId — branded standalone page for QR code / bio-link flow.
 // This is the "no website access" path: a hotel can be live even without

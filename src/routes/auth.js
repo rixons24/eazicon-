@@ -1,10 +1,10 @@
-const express = require('express');
+const asyncRouter = require('../asyncRouter');
 const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { nanoid } = require('nanoid');
 const { query, transaction } = require('../db/pool');
 
-const router = express.Router();
+const router = asyncRouter();
 
 // POST /auth/signup — creates account + first hotel + returns JWT + widget snippet
 router.post('/signup', async (req, res) => {

@@ -429,7 +429,6 @@
   .footer-col a:hover { color: var(--text); }
   .footer-bottom { max-width: 1120px; margin: 40px auto 0; padding-top: 24px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-faint); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 
-  .note-banner { background: var(--blue); color: #ffffff; text-align: center; padding: 9px 20px; font-size: 12.5px; font-weight: 600; }
 
   /* ---- Responsive: tablet ---- */
   @media (max-width: 900px) {
@@ -471,8 +470,6 @@
 </style>
 </head>
 <body>
-
-<div class="note-banner">Placeholder build, redesigned in the style you shared. Swap name and copy once decided.</div>
 
 <header>
   <div class="nav">
@@ -979,7 +976,7 @@
     },
   };
 
-  const tierLabel = { auto: 'Auto answered', needs_approval: 'Draft for staff', urgent: 'Urgent, escalated', limit_reached: 'Limit reached' };
+  const tierLabel = { auto: 'Auto answered', needs_approval: 'Draft for staff', urgent: 'Urgent, escalated', human_requested: 'Sent to staff', itinerary: 'Trip planning', limit_reached: 'Limit reached' };
 
   const messagesEl = document.getElementById('demoMessages');
   const inputEl = document.getElementById('demoInput');

@@ -1,4 +1,4 @@
-const express = require('express');
+const asyncRouter = require('../asyncRouter');
 const multer = require('multer');
 const { nanoid } = require('nanoid');
 const { query } = require('../db/pool');
@@ -14,7 +14,7 @@ const audioCache = require('../services/audioCache');
 const { getPlan } = require('../services/plans');
 const whatsapp = require('../services/whatsapp');
 
-const router = express.Router();
+const router = asyncRouter();
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 10 * 1024 * 1024 } });
 
 // Builds the WhatsApp notification text sent to staff for a web-widget
