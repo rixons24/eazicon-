@@ -24,12 +24,20 @@
 const { query } = require('../db/pool');
 const { nanoid } = require('nanoid');
 const groq = require('./groq');
-const translate = require('./translate');
+const translateRaw = require('./translate');
+const { matchKB } = require('./kbMatch');
 const { isUrgent } = require('./escalation');
 const { isItineraryIntent } = require('./itineraryIntent');
 const { isHumanRequest } = require('./humanRequest');
 const { detectLanguageSwitch, CODE_TO_DISPLAY_NAME } = require('./languageSwitch');
-const { checkLimit, tickUsage, getPlan } = require('./plans');
+const { checkLimit, tickUsage } = require('./plans');
+
+// If translation is down or rate limited, the guest gets English rather than
+// an error, and the message still reaches staff.
+async function translate(text, lang) {
+  try { return await translateRaw(text, lang); }
+  catch (e) { console.warn('[resolver] translation failed, sending English', e.message); return text; }
+}
 
 const TIER_ACK = {
   urgent: "Got it, I've let our front desk know and they'll be with you shortly.",
@@ -51,22 +59,6 @@ function guessScriptLanguage(text) {
   if (/[\u0400-\u04ff]/.test(text)) return 'ru';
   if (/[\uac00-\ud7af]/.test(text)) return 'ko';
   return null; // Latin-script or unrecognized — caller decides the fallback
-}
-
-// Cheap first-pass KB lookup — tokenize question keywords and try substring match.
-// Not as good as embeddings, but zero-cost and answers 60-80% of routine questions
-// (wifi, breakfast, hours, checkout) without an LLM call.
-function keywordMatchKB(kbEntries, guestMessage) {
-  const lower = guestMessage.toLowerCase();
-  for (const entry of kbEntries) {
-    if (entry.keywords && entry.keywords.length) {
-      if (entry.keywords.some(k => lower.includes(k.toLowerCase()))) return entry;
-    }
-    // Fallback: first significant word of the KB question
-    const firstWord = entry.question.split(/\s+/)[0]?.toLowerCase();
-    if (firstWord && firstWord.length > 3 && lower.includes(firstWord)) return entry;
-  }
-  return null;
 }
 
 async function loadKB(hotelId) {
@@ -133,7 +125,7 @@ async function persistMessages({ conversationId, guestMessage, guestMessageEngli
 // for the staff-facing caption. Never blocks or fails the main reply flow.
 async function toEnglish(text, lang) {
   if (!lang || lang === 'en') return null;
-  try { return await translate(text, 'en'); } catch { return null; }
+  try { return await translateRaw(text, 'en'); } catch { return null; }
 }
 
 // Main entry point. Callers pass a hotel row (already loaded), the guest
@@ -164,15 +156,24 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
     };
   }
 
-  // 1. Plan limit check
+  // 1. Plan limit check. No AI spend past the limit, but the message is still
+  // saved and queued so staff can answer it, above all if it's an emergency.
   const limit = checkLimit(hotel);
   if (!limit.allowed) {
+    const tier = isUrgent(guestMessage) ? 'urgent' : isHumanRequest(guestMessage) ? 'human_requested' : 'needs_approval';
+    const ack = tier === 'urgent' ? TIER_ACK.urgent : TIER_ACK.limit_reached;
+    const lang = guestLanguage || guessScriptLanguage(guestMessage) || storedLanguage || null;
+    await persistMessages({
+      conversationId, guestMessage, guestMessageEnglish: null, detectedLanguage: lang,
+      tier, agentReplyOriginalLang: ack, agentReplyEnglish: ack,
+    });
     return {
-      tier: 'limit_reached',
-      guestReplyText: TIER_ACK.limit_reached,
-      guestReplyEnglish: TIER_ACK.limit_reached,
+      tier,
+      limitReached: true,
+      guestReplyText: ack,
+      guestReplyEnglish: ack,
       guestMessageEnglish: null,
-      detectedLanguage: guestLanguage || 'en',
+      detectedLanguage: lang || 'en',
     };
   }
 
@@ -268,7 +269,7 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
 
   // 3. Cheap KB keyword lookup
   const kb = await loadKB(hotel.id);
-  const kbHit = keywordMatchKB(kb, guestMessage);
+  const kbHit = matchKB(kb, guestMessage);
   if (kbHit) {
     const targetLang = await resolveLanguage(guestMessage, guestLanguage, storedLanguage);
     const translated = targetLang === 'en' ? kbHit.answer : await translate(kbHit.answer, targetLang);
@@ -288,13 +289,14 @@ async function resolveTieredReply({ hotel, conversationId, guestMessage, guestLa
   }
 
   // 4. LLM classification + drafting (the expensive path)
-  const model = getPlan(hotel).llmModel;
-  const result = await groq.classifyAndDraft({
-    guestMessage,
-    hotelName: hotel.name,
-    knowledgeBase: kb,
-    ...(model ? { model } : {}),
-  });
+  let result;
+  try {
+    result = await groq.classifyAndDraft({ guestMessage, hotelName: hotel.name, knowledgeBase: kb });
+  } catch (e) {
+    // AI down or rate limited: hand the message to staff instead of losing it.
+    console.error('[resolver] AI unavailable, queueing for staff', e.message);
+    result = { tier: 'needs_approval', draft: '', detectedLanguage: null };
+  }
 
   // The LLM's self-reported detectedLanguage isn't perfectly reliable,
   // especially on short messages — and since translation depends entirely

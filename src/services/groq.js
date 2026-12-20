@@ -1,44 +1,18 @@
-// Groq API wrapper. Handles LLM completions (drafting replies + translation),
-// lightweight language detection, and Whisper STT for voice messages.
+// Prompts for drafting, translation and language detection, sent through
+// whichever provider ai.js is configured for, plus Groq Whisper for voice.
 //
-// One provider, four uses:
 //   1. classifyAndDraft() — decides the tier and drafts a suggested staff reply
 //   2. translate() — translates text between languages using an LLM prompt
 //   3. detectLanguage() — cheap, single-word ISO code detection (no KB context)
 //   4. transcribe() — Whisper-large-v3 STT for guest voice notes
 
-const GROQ_BASE = 'https://api.groq.com/openai/v1';
+const { chatCompletion } = require('./ai');
+
+const GROQ_BASE = 'https://api.groq.com/openai/v1'; // voice transcription only
 
 function requireKey() {
   if (!process.env.GROQ_API_KEY) throw new Error('GROQ_API_KEY missing from env');
   return process.env.GROQ_API_KEY;
-}
-
-async function chatCompletion({ system, user, temperature = 0.3, model }) {
-  const res = await fetch(`${GROQ_BASE}/chat/completions`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${requireKey()}`,
-    },
-    body: JSON.stringify({
-      // Fallback here matters: if GROQ_LLM_MODEL is ever unset, this must be a
-      // currently-supported model, not a deprecated one (llama-3.3-70b-versatile
-      // and llama-3.1-8b-instant were both retired by Groq in mid-2026).
-      model: model || process.env.GROQ_LLM_MODEL || 'openai/gpt-oss-20b',
-      messages: [
-        { role: 'system', content: system },
-        { role: 'user', content: user },
-      ],
-      temperature,
-    }),
-  });
-  if (!res.ok) {
-    const text = await res.text();
-    throw new Error(`Groq chat completion failed: ${res.status} ${text}`);
-  }
-  const data = await res.json();
-  return data.choices[0].message.content.trim();
 }
 
 // Cheap, standalone language detection — no KB context, no drafting, just a
@@ -51,14 +25,13 @@ async function detectLanguage(text) {
     system: 'Detect the language of the user\'s message. Reply with ONLY the ISO 639-1 two-letter code (e.g. "en", "pl", "sw"). No other text.',
     user: text,
     temperature: 0,
-    model: process.env.GROQ_LLM_MODEL || 'openai/gpt-oss-20b', // small/fast is fine here
   });
   const code = raw.trim().toLowerCase().slice(0, 2);
   return /^[a-z]{2}$/.test(code) ? code : 'en';
 }
 
 // Translate arbitrary text into targetLang. Returns just the translated string.
-// Uses GROQ_TRANSLATE_MODEL specifically (not the plan's classification model)
+// Uses the translation model from ai.js (not the classification model)
 // because translation quality on lower-resource languages (Swahili, Amharic,
 // etc.) benefits from a larger model regardless of which plan the hotel is on.
 async function translate(text, targetLang) {
@@ -69,7 +42,7 @@ async function translate(text, targetLang) {
     system: `You are a professional translator. Translate the user's text to ${targetName}, preserving tone and meaning precisely. Reply with ONLY the translation, no preamble, no quotes, no explanation.`,
     user: text,
     temperature: 0.1,
-    model: process.env.GROQ_TRANSLATE_MODEL || process.env.GROQ_LLM_MODEL || 'openai/gpt-oss-120b',
+    purpose: 'translate',
   });
 }
 

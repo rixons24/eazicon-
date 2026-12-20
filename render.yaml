@@ -11,9 +11,13 @@ services:
       - key: NODE_ENV
         value: production
       - key: DATABASE_URL
-        fromDatabase:
-          name: karibu-db
-          property: connectionString
+        sync: false                    # Supabase "Session pooler" connection string
+      - key: AI_PROVIDER
+        sync: false                    # groq (default) | gemini | openai | xai | openrouter | custom
+      - key: AI_API_KEY
+        sync: false
+      - key: AI_MODEL
+        sync: false                    # required unless the provider is groq
       - key: JWT_SECRET
         generateValue: true
       - key: GROQ_API_KEY
@@ -36,9 +40,3 @@ services:
         value: 21m00Tcm4TlvDq8ikWAM
       - key: ALLOWED_ORIGINS
         sync: false                    # set to your production frontend domain
-
-databases:
-  - name: karibu-db
-    plan: starter
-    databaseName: karibu
-    user: karibu

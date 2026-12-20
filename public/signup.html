@@ -711,10 +711,12 @@
       localStorage.setItem('ezicon_chat_url', data.chatUrl);
 
       status.style.color = 'var(--teal)';
-      status.textContent = 'Account created, redirecting...';
+      status.textContent = data.requestedPlan
+        ? `Account created on the Free plan. ${data.requestedPlan === 'premium' ? 'Premium' : 'Standard'} starts once payment is confirmed.`
+        : 'Account created, redirecting...';
       // Onboarding wizard doesn't exist yet — for now, redirect to a placeholder
       // that will become the setup flow. See the roadmap in the README.
-      setTimeout(() => { window.location.href = 'onboarding.html'; }, 800);
+      setTimeout(() => { window.location.href = 'onboarding.html'; }, data.requestedPlan ? 3500 : 800);
     } catch (err) {
       status.style.color = 'var(--text-danger, #b0392f)';
       status.textContent = "Couldn't reach the server. Check your connection.";

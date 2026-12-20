@@ -95,7 +95,7 @@ router.post('/message', loadHotel, async (req, res) => {
     // special occasion, etc.) if the hotel has one configured — skipped for
     // urgent/human-requested first messages, where it would feel tone-deaf,
     // and skipped entirely when there's no AI reply to attach it to (paused).
-    if (isNew && result.guestReplyText) {
+    if (isNew && result.guestReplyText && !result.limitReached) {
       try {
         const question = await discoveryQuestions.maybeAppendQuestion({
           hotelId: req.hotel.id, conversationId, tier: result.tier,

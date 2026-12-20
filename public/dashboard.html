@@ -595,8 +595,9 @@
                 <option value="free">Free</option>
                 <option value="standard">Standard</option>
                 <option value="premium">Premium</option>
-                <option value="trial">Trial</option>
+                <option value="trial" disabled>Trial</option>
               </select>
+              <p id="setPlanNote" style="font-size: 12.5px; color: var(--text-dim); margin-top: 6px;"></p>
             </div>
           </div>
 
@@ -1326,6 +1327,8 @@
     document.getElementById('setName').value = h.name || '';
     document.getElementById('setType').value = h.property_type || 'boutique';
     document.getElementById('setPlan').value = h.plan || 'free';
+    document.getElementById('setPlanNote').textContent = h.requested_plan
+      ? `Upgrade to ${h.requested_plan} requested. It starts once payment is confirmed.` : '';
     document.getElementById('setVoice').checked = !!h.voice_reply_enabled;
     const b = h.branding || {};
     document.getElementById('setColor').value = b.primaryColor || '#0a2e4a';
@@ -1452,6 +1455,7 @@
     try {
       const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}`, {method: 'PATCH', body: JSON.stringify(body)});
       if (!res.ok) throw new Error('Save failed');
+      const saved = await res.json();
       // Refresh cached hotel record
       const hres = await api('/dashboard/hotels');
       const hd = await hres.json();
@@ -1459,6 +1463,9 @@
       CURRENT_HOTEL = HOTELS.find(h => h.id === CURRENT_HOTEL_ID);
       status.className = 'status-line ok';
       status.textContent = 'Saved.';
+      document.getElementById('setPlan').value = saved.plan;
+      document.getElementById('setPlanNote').textContent = CURRENT_HOTEL.requested_plan
+        ? `Upgrade to ${CURRENT_HOTEL.requested_plan} requested. It starts once payment is confirmed.` : '';
       setTimeout(() => status.textContent = '', 2000);
     } catch (e) {
       status.className = 'status-line err';

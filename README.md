@@ -7,8 +7,8 @@ per-hotel branding and QR codes, and plan enforcement.
 ## Stack
 
 - Node.js 20+ / Express 4
-- PostgreSQL (managed by Render in production)
-- Groq API for LLM (Llama 3.3 70B) + Whisper STT
+- PostgreSQL (Supabase in production)
+- Any OpenAI-compatible AI provider (Groq by default) + Groq Whisper STT
 - ElevenLabs API for premium TTS voice replies
 
 ## Local development
@@ -34,9 +34,20 @@ The `render.yaml` at the repo root is a Render blueprint. To deploy:
 
 1. Push this repo to GitHub
 2. On Render → New → Blueprint → select your repo
-3. Render creates the web service + managed Postgres automatically
-4. Add secrets in Render dashboard: `GROQ_API_KEY`, `ELEVENLABS_API_KEY`, `ALLOWED_ORIGINS`
+3. Create an empty Supabase project and set `DATABASE_URL` in Render to its Session pooler connection string
+4. Add secrets in Render dashboard: `AI_PROVIDER`, `AI_API_KEY`, `AI_MODEL`, `GROQ_API_KEY` (voice), `ELEVENLABS_API_KEY`, `ALLOWED_ORIGINS`
 5. First deploy runs `npm run migrate` before starting
+
+## Plans
+
+Hotels can't put themselves on a paid plan. Choosing one records a request.
+Run `npm run set-plan` to list requests, and
+`npm run set-plan -- <hotelId> premium` to activate one after payment.
+
+## Tests
+
+`npm test`. The end-to-end tests need `TEST_DATABASE_URL` pointing at an empty
+database and are skipped without it.
 
 ## Key endpoints
 
