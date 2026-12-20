@@ -1,11 +1,11 @@
-const express = require('express');
+const asyncRouter = require('../asyncRouter');
 const { nanoid } = require('nanoid');
 const { query } = require('../db/pool');
 const { requireAuth } = require('../middleware/auth');
 const guestProfile = require('../services/guestProfile');
 const translate = require('../services/translate');
 
-const router = express.Router();
+const router = asyncRouter();
 router.use(requireAuth);
 
 // Helper: ensure the hotel belongs to the logged-in account

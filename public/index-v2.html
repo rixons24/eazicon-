@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ezicon | The AI Agent for Independent Hotels</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <meta name="description" content="An AI concierge agent that translates, answers, and upsells for your hotel. No PMS required. Live the same day.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -44,7 +45,7 @@
   header { position: sticky; top: 0; z-index: 100; background: rgba(250,248,244,0.85); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); }
   .nav { display: flex; align-items: stretch; justify-content: space-between; padding: 0 24px; max-width: 1120px; margin: 0 auto; height: 64px; }
   .logo { display: flex; align-items: center; gap: 9px; font-size: 17px; font-weight: 600; letter-spacing: -0.01em; }
-  .logo-mark { width: 22px; height: 22px; flex-shrink: 0; }
+  .logo-mark { width: 34px; height: 34px; flex-shrink: 0; }
   .nav-links {
     display: flex; gap: 0; font-size: 14px; position: relative; align-items: stretch;
   }
@@ -429,7 +430,6 @@
   .footer-col a:hover { color: var(--text); }
   .footer-bottom { max-width: 1120px; margin: 40px auto 0; padding-top: 24px; border-top: 1px solid var(--border); font-size: 12.5px; color: var(--text-faint); display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; }
 
-  .note-banner { background: var(--blue); color: #ffffff; text-align: center; padding: 9px 20px; font-size: 12.5px; font-weight: 600; }
 
   /* ---- Responsive: tablet ---- */
   @media (max-width: 900px) {
@@ -472,12 +472,10 @@
 </head>
 <body>
 
-<div class="note-banner">Placeholder build, redesigned in the style you shared. Swap name and copy once decided.</div>
-
 <header>
   <div class="nav">
     <div class="logo">
-      <svg class="logo-mark" viewBox="0 0 22 22"><rect width="22" height="22" rx="6" fill="#0a2e4a"/><path d="M6 15 L11 6 L16 15 Z" fill="#a6f5c0"/></svg>
+      <img class="logo-mark" src="/logo.svg" alt="">
       <span>Ezicon</span>
     </div>
     <nav class="nav-links" id="navLinks">
@@ -979,7 +977,7 @@
     },
   };
 
-  const tierLabel = { auto: 'Auto answered', needs_approval: 'Draft for staff', urgent: 'Urgent, escalated', limit_reached: 'Limit reached' };
+  const tierLabel = { auto: 'Auto answered', needs_approval: 'Draft for staff', urgent: 'Urgent, escalated', human_requested: 'Sent to staff', itinerary: 'Trip planning', limit_reached: 'Limit reached' };
 
   const messagesEl = document.getElementById('demoMessages');
   const inputEl = document.getElementById('demoInput');

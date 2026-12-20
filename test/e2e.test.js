@@ -139,3 +139,19 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
     assert.deepEqual(rows, []);
   });
 });
+
+test('the server survives a database outage', async (t) => {
+  const port = 39218;
+  const env = { ...process.env, PORT: String(port), JWT_SECRET: 'test', NODE_ENV: 'test', DATABASE_SSL: 'false', DATABASE_URL: 'postgres://x@127.0.0.1:1/none' };
+  const server = spawn('node', ['src/server.js'], { env, cwd: require('node:path').join(__dirname, '..'), stdio: 'ignore' });
+  t.after(() => server.kill());
+  const base = `http://127.0.0.1:${port}`;
+  for (let i = 0; i < 50; i++) {
+    if (await fetch(`${base}/health`).then(r => r.ok, () => false)) break;
+    await new Promise(r => setTimeout(r, 100));
+  }
+  assert.equal((await fetch(`${base}/branding?hotelId=x`)).status, 500);
+  const signin = await fetch(`${base}/auth/signin`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: '{"email":"a@b.c","password":"password1"}' });
+  assert.equal(signin.status, 500);
+  assert.equal((await fetch(`${base}/health`)).status, 200);
+});

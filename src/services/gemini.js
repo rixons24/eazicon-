@@ -7,6 +7,8 @@
 
 const GEMINI_BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
+const TIMEOUT_MS = 6000; // a guest is waiting; translate.js falls back after this
+
 function requireKey() {
   if (!process.env.GEMINI_API_KEY) throw new Error('GEMINI_API_KEY missing from env');
   return process.env.GEMINI_API_KEY;
@@ -14,20 +16,21 @@ function requireKey() {
 
 async function translate(text, targetLang, languageNames) {
   const targetName = languageNames[targetLang] || targetLang;
-  const model = process.env.GEMINI_MODEL || 'gemini-2.0-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.8-flash';
   const prompt = `Translate the following text to ${targetName}. Reply with ONLY the translation — no preamble, no quotes, no explanation.\n\nText: ${text}`;
 
-  const res = await fetch(
-    `${GEMINI_BASE}/models/${model}:generateContent?key=${requireKey()}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.1 },
-      }),
-    }
-  );
+  // Gemini 3 models reason before answering unless told otherwise, which makes
+  // a chat reply far too slow. "low" is the least every 3.x model accepts.
+  const generationConfig = /^gemini-[3-9]/.test(model)
+    ? { thinkingConfig: { thinkingLevel: 'low' } }
+    : { temperature: 0.1 };
+
+  const res = await fetch(`${GEMINI_BASE}/models/${model}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': requireKey() },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig }),
+    signal: AbortSignal.timeout(TIMEOUT_MS),
+  });
 
   if (!res.ok) {
     const errText = await res.text();

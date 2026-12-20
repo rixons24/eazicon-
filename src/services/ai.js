@@ -43,6 +43,7 @@ async function chatCompletion({ system, user, temperature = 0.3, purpose }) {
       messages: [{ role: 'system', content: system }, { role: 'user', content: user }],
       ...extra,
     }),
+    signal: AbortSignal.timeout(20000),
   });
 
   let res = await send({ temperature });

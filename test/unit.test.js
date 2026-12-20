@@ -51,3 +51,28 @@ test('AI provider comes from the environment', () => {
   assert.throws(() => config({ AI_PROVIDER: 'openai', AI_API_KEY: 'k' }), /AI_MODEL/);
   assert.throws(() => config({ AI_PROVIDER: 'openai', GROQ_API_KEY: 'k', AI_MODEL: 'm' }), /AI_API_KEY/);
 });
+
+test('a failing Gemini falls back once, then is skipped for a while', async (t) => {
+  const saved = { ...process.env };
+  const realFetch = global.fetch;
+  t.after(() => { process.env = saved; global.fetch = realFetch; });
+  Object.assign(process.env, { TRANSLATION_PROVIDER: 'gemini', GEMINI_API_KEY: 'g', GEMINI_MODEL: 'gemini-3.8-flash', AI_PROVIDER: 'groq', AI_API_KEY: 'k' });
+  let geminiCalls = 0;
+  let geminiOk = true;
+  global.fetch = async (url, opts) => {
+    if (url.includes('googleapis')) {
+      geminiCalls++;
+      assert.ok(opts.signal);
+      assert.equal(JSON.parse(opts.body).generationConfig.thinkingConfig.thinkingLevel, 'low');
+      if (!geminiOk) throw new Error('timeout');
+      return Response.json({ candidates: [{ content: { parts: [{ text: 'from gemini' }] } }] });
+    }
+    return Response.json({ choices: [{ message: { content: 'from groq' } }] });
+  };
+  const translate = require('../src/services/translate');
+  assert.equal(await translate('hi', 'sw'), 'from gemini');
+  geminiOk = false;
+  assert.equal(await translate('hi', 'sw'), 'from groq');
+  assert.equal(await translate('hi', 'sw'), 'from groq');
+  assert.equal(geminiCalls, 2);
+});
