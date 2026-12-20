@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Dashboard | Ezicon</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
@@ -80,10 +81,7 @@
     display: flex; align-items: center; gap: 20px;
   }
   .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
-  .brand-mark {
-    width: 26px; height: 26px; border-radius: 7px; background: var(--mint);
-    display: flex; align-items: center; justify-content: center; color: var(--navy); font-weight: 700; font-size: 12px;
-  }
+  .brand-mark { width: 34px; height: 34px; flex-shrink: 0; }
   .hotel-selector {
     background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);
     padding: 6px 12px; border-radius: 8px; font-size: 13px; font-family: inherit; cursor: pointer;
@@ -347,7 +345,7 @@
 <div id="appShell">
   <header class="app-header">
     <div class="brand">
-      <div class="brand-mark">E</div>
+      <img class="brand-mark" src="/logo-white.svg" alt="">
       <span>Ezicon</span>
     </div>
     <select class="hotel-selector" id="hotelSelector"></select>
