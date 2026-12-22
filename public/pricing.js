@@ -7,7 +7,7 @@
     { max: 100, price: 99, label: '41 to 100' },
     { max: Infinity, price: null, label: 'Over 100' }, // agreed with each hotel
   ];
-  const VOICE = 19;          // spoken replies, dollars a month
+  const VOICE = 19;          // spoken replies, dollars a month. Not offered on any page until the chat can record and play voice
   const YEAR_MONTHS = 10;    // a year costs ten months
   const TRIAL_DAYS = 30;
 

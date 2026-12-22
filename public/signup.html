@@ -77,9 +77,8 @@
 <script src="/password.js"></script>
 <script>
   const $ = (id) => document.getElementById(id);
-  // What was picked on the homepage: /signup?rooms=12&voice=1&yearly=1
+  // What was picked on the homepage: /signup?rooms=12&yearly=1
   const picked = new URLSearchParams(location.search);
-  const voice = picked.get('voice') === '1';
   const yearly = picked.get('yearly') === '1';
   if (/^\d{1,4}$/.test(picked.get('rooms') || '')) $('rooms').value = picked.get('rooms');
 
@@ -87,10 +86,9 @@
   function showPrice() {
     const n = rooms();
     const { SIZES, sizeFor, priceFor } = EaziconPricing;
-    const extra = voice ? ' with spoken replies' : '';
     if (!n) $('then').textContent = `Then from $${SIZES[0].price} a month, depending on your rooms.`;
     else if (priceFor({ rooms: n }) === null) $('then').textContent = 'For more than 100 rooms we agree a price with you.';
-    else $('then').textContent = `Then $${priceFor({ rooms: n, voice, yearly })} a ${yearly ? 'year' : 'month'}${extra}, for ${sizeFor(n).label} rooms.`;
+    else $('then').textContent = `Then $${priceFor({ rooms: n, yearly })} a ${yearly ? 'year' : 'month'}, for ${sizeFor(n).label} rooms.`;
   }
   $('rooms').addEventListener('input', showPrice);
   showPrice();
@@ -115,7 +113,7 @@
       const res = await fetch('/auth/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, propertyName, propertyType: $('propertyTier').value, planChoice: { rooms: rooms(), voice, yearly } }),
+        body: JSON.stringify({ email, password, propertyName, propertyType: $('propertyTier').value, planChoice: { rooms: rooms(), yearly } }),
       });
       const data = await res.json();
       if (res.ok) {
