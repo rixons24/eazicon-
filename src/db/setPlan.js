@@ -4,12 +4,16 @@
 //   npm run set-plan            (lists hotels waiting for an upgrade)
 const { pool, query } = require('./pool');
 const { PLAN_LIMITS } = require('../services/plans');
+const { priceFor } = require('../../public/pricing');
 
 async function main() {
   const [hotelId, plan] = process.argv.slice(2);
   if (!hotelId) {
-    const { rows } = await query('SELECT id, name, plan, requested_plan FROM hotels WHERE requested_plan IS NOT NULL ORDER BY created_at');
-    console.table(rows);
+    const { rows } = await query('SELECT id, name, plan, requested_plan, plan_choice FROM hotels WHERE requested_plan IS NOT NULL ORDER BY created_at');
+    console.table(rows.map(({ plan_choice: c, ...hotel }) => {
+      const price = c && priceFor({ ...c, voice: hotel.requested_plan === 'premium' });
+      return { ...hotel, rooms: c?.rooms, price: !c ? 'unknown' : price === null ? 'to agree' : `$${price} a ${c.yearly ? 'year' : 'month'}` };
+    }));
     return;
   }
   if (!Object.hasOwn(PLAN_LIMITS, plan)) throw new Error(`plan must be one of: ${Object.keys(PLAN_LIMITS).join(', ')}`);

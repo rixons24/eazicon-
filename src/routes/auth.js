@@ -3,12 +3,13 @@ const bcrypt = require('bcrypt');
 const jwt = require('jsonwebtoken');
 const { nanoid } = require('nanoid');
 const { query, transaction } = require('../db/pool');
+const { readPlanChoice } = require('../services/plans');
 
 const router = asyncRouter();
 
 // POST /auth/signup — creates account + first hotel + returns JWT + widget snippet
 router.post('/signup', async (req, res) => {
-  const { email, password, propertyName, propertyType, plan } = req.body;
+  const { email, password, propertyName, propertyType, plan, planChoice } = req.body;
   if (!email || !password || !propertyName) {
     return res.status(400).json({ error: 'email, password, propertyName required' });
   }
@@ -23,10 +24,10 @@ router.post('/signup', async (req, res) => {
     const apiKey = `kb_${nanoid(32)}`;
     const passwordHash = await bcrypt.hash(password, 10);
 
-    // Paid plans start as a request: the hotel is on Free until payment is
-    // confirmed. Never trust a plan sent by the browser.
+    // Everyone starts with a free month. A paid plan is only a request until
+    // payment is confirmed. Never trust a plan sent by the browser.
     const requestedPlan = ['standard', 'premium'].includes(plan) ? plan : null;
-    const activePlan = plan === 'trial' ? 'trial' : 'free';
+    const activePlan = 'trial';
 
     await transaction(async (query) => {
       await query(
@@ -34,15 +35,15 @@ router.post('/signup', async (req, res) => {
         [accountId, email.toLowerCase(), passwordHash]
       );
       await query(
-        `INSERT INTO hotels (id, account_id, name, property_type, plan, trial_started_at, api_key, branding, requested_plan)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        `INSERT INTO hotels (id, account_id, name, property_type, plan, trial_started_at, api_key, branding, requested_plan, plan_choice)
+         VALUES ($1, $2, $3, $4, $5, NOW(), $6, $7, $8, $9)`,
         [
           hotelId, accountId, propertyName, propertyType || 'boutique',
           activePlan,
-          activePlan === 'trial' ? new Date() : null,
           apiKey,
           JSON.stringify({ primaryColor: '#0a2e4a', accentColor: '#a6f5c0', tagline: 'Your stay, your way' }),
           requestedPlan,
+          readPlanChoice(planChoice),
         ]
       );
     });

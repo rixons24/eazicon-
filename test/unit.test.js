@@ -2,7 +2,8 @@ const test = require('node:test');
 const assert = require('node:assert');
 const { matchKB } = require('../src/services/kbMatch');
 const { isUrgent } = require('../src/services/escalation');
-const { checkLimit } = require('../src/services/plans');
+const { checkLimit, readPlanChoice } = require('../src/services/plans');
+const { priceFor } = require('../public/pricing');
 const { config } = require('../src/services/ai');
 
 const kb = [
@@ -41,6 +42,23 @@ test('the free limit applies this month and clears next month', () => {
   const now = new Date();
   hotel.usage_reset_at = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 15));
   assert.equal(checkLimit(hotel).allowed, true);
+});
+
+test('the price follows the number of rooms', () => {
+  assert.deepEqual([1, 15, 16, 40, 41, 100, 101].map(rooms => priceFor({ rooms })), [29, 29, 49, 49, 99, 99, null]);
+  assert.equal(priceFor({ rooms: 10, voice: true }), 48);
+  assert.equal(priceFor({ rooms: 10, voice: true, yearly: true }), 480);
+});
+
+test('the free month ends after 30 days', () => {
+  const hotel = days => ({ plan: 'trial', trial_started_at: new Date(Date.now() - days * 86400000), usage_messages_month: 9999, usage_reset_at: new Date() });
+  assert.equal(checkLimit(hotel(29)).allowed, true);
+  assert.equal(checkLimit(hotel(31)).reason, 'trial_expired');
+});
+
+test('a plan choice needs a real number of rooms', () => {
+  assert.deepEqual(readPlanChoice({ rooms: '12', voice: true, other: 1 }), { rooms: 12, voice: true, yearly: false });
+  for (const c of [undefined, null, {}, { rooms: 0 }, { rooms: 2.5 }, { rooms: 'x' }]) assert.equal(readPlanChoice(c), null);
 });
 
 test('AI provider comes from the environment', () => {

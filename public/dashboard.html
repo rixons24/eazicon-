@@ -2,480 +2,342 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Dashboard | Eazicon</title>
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/tabler-icons/2.44.0/iconfont/tabler-icons.min.css">
+<meta name="theme-color" content="#e7f2f7">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css">
 <style>
-  :root {
-    --bg: #fdfefe;
-    --bg-raised: #f2f6f8;
-    --bg-card: #ffffff;
-    --border: rgba(10,46,74,0.1);
-    --border-strong: rgba(10,46,74,0.2);
-    --text: #000000;
-    --text-dim: rgba(10,46,74,0.7);
-    --text-faint: rgba(10,46,74,0.45);
-    --navy: #0a2e4a;
-    --teal: #19748a;
-    --mint: #a6f5c0;
-    --mint-deep: #5fc48a;
-    --danger: #b0392f;
-    --amber: #d97706;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); line-height: 1.5; min-height: 100vh; }
+  .app { max-width: 1480px; margin: 0 auto; padding: 0 max(16px, 1.8vw) 48px; }
+  .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-  /* ---- Login screen ---- */
-  #loginScreen {
-    display: none; min-height: 100vh; align-items: center; justify-content: center; padding: 24px;
+  /* ---- Top bar ---- */
+  .app-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px 20px; padding: 18px 0 26px; }
+  .app-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
+  .app-right { display: flex; justify-content: flex-end; gap: 8px; }
+  .hotel-selector { min-width: 0; max-width: 220px; min-height: 44px; padding: 8px 40px 8px 16px; border-radius: 22px; background-color: transparent; border-color: #b9ced9; font-size: 15px; font-weight: 500; }
+  .tabs { display: flex; gap: 2px; padding: 4px; border-radius: 28px; background: var(--card); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .tabs::-webkit-scrollbar { display: none; }
+  .tab-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 15px; border-radius: 23px; font-size: 15px; font-weight: 500; white-space: nowrap; flex: none; transition: background-color .16s ease-out, color .16s ease-out; }
+  .tab-btn.active { background: var(--navy); color: #fff; }
+  .badge { display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 11px; background: var(--citrus); color: var(--navy); font-size: 13px; font-weight: 600; text-align: center; }
+  .app-right .btn, .btn.small { white-space: nowrap; flex: none; }
+  .app-right .tab-btn { background: var(--card); padding: 0 18px; }
+  .app-right .tab-btn.active { background: var(--navy); }
+  @media (max-width: 1560px) {
+    .app-top { grid-template-columns: minmax(0, 1fr) auto; }
+    .tabs { grid-row: 2; grid-column: 1 / -1; justify-self: start; }
   }
-  #loginScreen.show { display: flex; }
-  .login-card {
-    max-width: 400px; width: 100%; background: var(--bg-card);
-    border: 1px solid var(--border); border-radius: 16px; padding: 32px;
-    box-shadow: 0 4px 20px rgba(10,46,74,0.04);
-  }
-  .login-card h1 { font-size: 24px; font-weight: 600; margin-bottom: 6px; letter-spacing: -0.015em; }
-  .login-card p.sub { font-size: 14px; color: var(--text-dim); margin-bottom: 24px; }
-  .form-group { margin-bottom: 16px; }
-  .form-group label { display: block; font-size: 13px; font-weight: 500; color: var(--text-dim); margin-bottom: 6px; }
-  .form-group input, .form-group select, .form-group textarea {
-    width: 100%; padding: 11px 14px; font-size: 14px; font-family: inherit;
-    border: 1px solid var(--border-strong); border-radius: 10px; background: var(--bg);
-    color: var(--text); transition: border-color 0.2s ease, box-shadow 0.2s ease; resize: vertical;
-  }
-  .form-group input:focus, .form-group select:focus, .form-group textarea:focus {
-    outline: none; border-color: var(--teal); box-shadow: 0 0 0 3px rgba(25,116,138,0.12);
-  }
-  .btn-primary {
-    width: 100%; padding: 12px; background: var(--navy); color: #fff;
-    border: none; border-radius: 10px; font-size: 14.5px; font-weight: 600;
-    font-family: inherit; cursor: pointer; transition: background 0.2s ease;
-  }
-  .btn-primary:hover { background: var(--teal); }
-  .btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
-  .btn-ghost {
-    padding: 8px 14px; background: transparent; color: var(--text-dim);
-    border: 1px solid var(--border-strong); border-radius: 8px; font-size: 13px;
-    font-family: inherit; cursor: pointer; transition: all 0.2s ease;
-  }
-  .btn-ghost:hover { border-color: var(--teal); color: var(--teal); }
-  .btn-danger {
-    padding: 8px 14px; background: transparent; color: var(--danger);
-    border: 1px solid rgba(176,57,47,0.3); border-radius: 8px; font-size: 13px;
-    font-family: inherit; cursor: pointer; transition: all 0.2s ease;
-  }
-  .btn-danger:hover { background: rgba(176,57,47,0.08); }
-  .status-line { font-size: 13px; margin-top: 10px; min-height: 18px; text-align: center; }
-  .status-line.err { color: var(--danger); }
-  .status-line.ok { color: var(--mint-deep); }
-
-  /* ---- App shell ---- */
-  #appShell { display: none; }
-  #appShell.show { display: block; }
-  header.app-header {
-    background: var(--navy); color: #fff; padding: 12px 24px;
-    display: flex; align-items: center; gap: 20px;
-  }
-  .booking-status { display: inline-block; margin-left: 6px; padding: 2px 9px; border-radius: 100px; font-size: 12px; font-weight: 600; background: rgba(217,119,6,0.15); color: #92500a; }
-  .booking-status.confirmed { background: rgba(22,128,80,0.14); color: #11683f; }
-  .booking-status.declined { background: rgba(10,46,74,0.08); color: var(--text-dim); }
-  .room-full { color: #a3372b !important; font-weight: 500; }
-  .booking-status.cancelled { background: rgba(10,46,74,0.08); color: var(--text-dim); }
-  .booking-reply { width: 100%; margin: 10px 0; padding: 10px 12px; border: 1px solid rgba(10,46,74,0.2); border-radius: 8px; font: inherit; font-size: 14px; }
-  .brand { display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: 15px; }
-  .brand-mark { width: 40px; height: 30px; flex-shrink: 0; }
-  .brand span { position: relative; top: 5px; } /* level with the bar of the "e" */
-  .hotel-selector {
-    background: rgba(255,255,255,0.1); color: #fff; border: 1px solid rgba(255,255,255,0.2);
-    padding: 6px 12px; border-radius: 8px; font-size: 13px; font-family: inherit; cursor: pointer;
-  }
-  .hotel-selector option { color: #000; }
-  .header-spacer { flex: 1; }
-  .header-account { font-size: 13px; color: rgba(255,255,255,0.7); }
-  .signout-btn {
-    background: transparent; color: rgba(255,255,255,0.7); border: none;
-    font-size: 13px; cursor: pointer; padding: 4px 8px;
-    font-family: inherit;
-  }
-  .signout-btn:hover { color: #fff; }
-
-  /* ---- Tab nav ---- */
-  nav.tabs {
-    background: var(--bg-card); border-bottom: 1px solid var(--border);
-    padding: 0 24px; display: flex; gap: 4px; overflow-x: auto;
-  }
-  .tab-btn {
-    background: transparent; border: none; padding: 14px 16px; font-size: 14px;
-    color: var(--text-dim); font-weight: 500; cursor: pointer; position: relative;
-    font-family: inherit; white-space: nowrap;
-    transition: color 0.2s ease;
-  }
-  .tab-btn:hover { color: var(--navy); }
-  .tab-btn.active { color: var(--navy); font-weight: 600; }
-  .tab-btn.active::after {
-    content: ''; position: absolute; left: 12px; right: 12px; bottom: 0; height: 2px;
-    background: var(--teal); border-radius: 2px 2px 0 0;
-  }
-  .tab-btn .badge {
-    display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 100px;
-    background: var(--mint); color: var(--navy); font-size: 11px; font-weight: 600;
+  @media (max-width: 700px) {
+    .app { padding-bottom: 32px; }
+    .app-top { padding: 12px 0 20px; }
+    .brand span { display: none; }
+    .brand img { top: 0; }
+    .tabs { margin: 0 -16px; padding: 4px 16px; border-radius: 0; background: transparent; max-width: calc(100% + 32px); gap: 6px; }
+    .tabs .tab-btn:not(.active) { background: var(--card); }
+    .app-right .tab-btn span { display: none; }
+    .app-right .tab-btn { padding: 0 13px; }
   }
 
-  /* ---- Content shell ---- */
-  main.content { padding: 24px; max-width: 1080px; margin: 0 auto; }
   .tab-panel { display: none; }
   .tab-panel.active { display: block; }
+  .panel-head { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .panel-head h2 { font-size: clamp(32px, 3.4vw, 46px); letter-spacing: -.045em; }
+  .panel-head p { color: var(--muted); margin-top: 8px; max-width: 46em; }
+  .panel-head h3 { font-size: 26px; }
+  .panel-head-actions { display: flex; gap: 8px; }
+  .range-select { width: auto; background-color: var(--card); }
 
-  .panel-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; gap: 16px; flex-wrap: wrap; }
-  .panel-head h2 { font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
-  .panel-head p { font-size: 14px; color: var(--text-dim); margin-top: 4px; }
+  /* A form on the left and what was saved on the right */
+  @media (min-width: 1000px) {
+    .split.active { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 0 16px; align-items: start; }
+    .split > .panel-head { grid-column: 1 / -1; }
+  }
+  .split > .panel-head ~ .panel-head { margin-top: 40px; }
+  .box { background: var(--card); border-radius: 30px; padding: clamp(20px, 2vw, 28px); min-width: 0; margin-bottom: 16px; }
+  .box > h3 { margin-bottom: 18px; }
+  .list-empty { padding: 36px 24px; text-align: center; color: var(--muted); background: var(--card); border-radius: 30px; }
+  .box .list-empty { padding: 20px 0; text-align: left; }
+  .kb-item, .op-item { background: var(--card); border-radius: 26px; padding: 20px 22px; margin-bottom: 10px; }
+  .kb-item .q, .op-item .name { font-size: 18px; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .kb-item .a, .op-item .meta { color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .kw { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+  .kw span, .tag { display: inline-block; padding: 3px 12px; border-radius: 14px; background: var(--page); font-size: 14px; font-weight: 500; }
+  .tag.mint { background: var(--mint); }
+  .op-head { display: flex; gap: 8px 10px; align-items: center; flex-wrap: wrap; }
+  .item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
-  /* ---- Overview stats grid ---- */
-  .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 24px; }
-  @media (max-width: 820px) { .stats-grid { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 480px) { .stats-grid { grid-template-columns: 1fr; } }
-  .stat-card {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 18px 20px;
-    cursor: pointer; transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-  }
-  .stat-card:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(10,46,74,0.08); border-color: var(--border-strong); }
-  .stat-card .label { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.05em; }
-  .stat-card .value { font-size: 28px; font-weight: 700; margin-top: 6px; letter-spacing: -0.02em; }
-  .stat-card.urgent .value { color: var(--danger); }
-  .stat-card.approve .value { color: var(--amber); }
-  .stat-card.auto .value { color: var(--mint-deep); }
-  .stat-card.human .value { color: var(--teal); }
+  /* ---- Overview ---- */
+  .hello { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .over { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; }
+  .over > .box { margin: 0; display: flex; flex-direction: column; }
+  .over > .box > h3 { font-size: 18px; }
+  .over .dark { background: var(--navy); color: #fff; }
+  .over .mint { background: var(--mint); }
+  @media (max-width: 1180px) { .over { grid-template-columns: repeat(2, minmax(0, 1fr)); } .over .waiting { grid-column: 1 / -1; order: -1; } }
+  @media (max-width: 700px) { .over { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
+  .gauge { position: relative; width: min(210px, 100%); margin: 6px auto 22px; }
+  .gauge svg { display: block; width: 100%; transform: rotate(-90deg); fill: none; stroke-width: 11; }
+  .gauge circle { stroke: #2b4c66; }
+  .gauge circle + circle { stroke: var(--citrus); stroke-linecap: round; transition: stroke-dashoffset .6s var(--ease); }
+  .gauge div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .gauge strong { font-size: 46px; font-weight: 600; letter-spacing: -.05em; line-height: 1; }
+  .gauge span { font-size: 15px; color: #bcd0dc; margin-top: 6px; }
+  .line-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0 4px; border-top: 1px solid #2b4c66; font-size: 16px; text-align: left; }
+  .line-btn b { font-size: 18px; font-weight: 600; }
+  .row { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+  .waiting .row h3 { font-size: 18px; }
+  .ask { display: grid; grid-template-columns: 46px minmax(0, 1fr) 20px; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 14px 6px; border-top: 1px solid var(--line); }
+  .ask b { display: block; font-weight: 600; font-size: 17px; letter-spacing: -.015em; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ask small, .conv small { font-size: 14px; color: var(--muted); }
+  .round { width: 46px; height: 46px; border-radius: 23px; display: grid; place-items: center; flex: none; background: var(--mint); color: var(--navy); }
+  .round.urgent { background: var(--danger); color: #fff; }
+  .round.human_requested { background: var(--navy); color: #fff; }
+  .round.auto, .round.itinerary, .round.booking { background: var(--citrus); }
+  .over .kb-item { background: transparent; padding: 0; margin: 0; }
+  .over .kb-item .q { font-size: 26px; letter-spacing: -.035em; line-height: 1.15; margin-bottom: 8px; }
+  .mint .a { color: var(--navy) !important; }
+  .mint .booking-status { display: none; }
+  .mint .input { background-color: #fff; }
+  .calm { margin: auto 0; padding: 12px 0; font-size: 26px; font-weight: 600; letter-spacing: -.035em; line-height: 1.15; }
+  .calm + p { margin-bottom: auto; }
+  .way { display: grid; grid-template-columns: 24px minmax(0, 1fr) auto; gap: 14px; align-items: center; min-height: 66px; border-top: 1px solid var(--line); }
+  .way b { display: block; font-weight: 600; }
+  .way small { font-size: 14px; color: var(--muted); }
+  .way .switch { padding: 5px 0; background: none; }
+  .teach blockquote { font-size: 21px; font-weight: 600; letter-spacing: -.03em; line-height: 1.25; margin: 14px 0 22px; overflow-wrap: anywhere; }
+  .teach .btn { margin-top: auto; }
+  .notice { display: flex; justify-content: space-between; align-items: center; gap: 12px 24px; flex-wrap: wrap; background: var(--citrus); border-radius: 26px; padding: 16px 16px 16px 24px; margin-bottom: 16px; }
+  .notice b { font-weight: 600; font-size: 18px; letter-spacing: -.02em; }
 
-  /* ---- Message queue ---- */
-  .bulk-bar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding: 0 2px; }
-  .queue-filter-chip {
-    display: inline-flex; align-items: center; gap: 8px; background: var(--bg-raised);
-    color: var(--navy); font-size: 12.5px; font-weight: 500; padding: 6px 10px 6px 12px;
-    border-radius: 100px; margin-bottom: 12px;
-  }
-  .queue-filter-chip button {
-    background: rgba(10,46,74,0.1); border: none; border-radius: 50%; width: 18px; height: 18px;
-    color: var(--navy); cursor: pointer; font-size: 13px; line-height: 1; display: flex; align-items: center; justify-content: center;
-  }
-  .queue-filter-chip button:hover { background: rgba(10,46,74,0.2); }
-  .msg-list { display: flex; flex-direction: column; gap: 10px; }
-  .msg-item {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
-    transition: border-color 0.2s ease, box-shadow 0.2s ease;
-  }
-  .msg-item:hover { border-color: var(--border-strong); }
-  .msg-item.pending { border-left: 3px solid var(--amber); }
-  .msg-item.urgent-item { border-left: 3px solid var(--danger); background: rgba(176,57,47,0.02); }
-  .guest-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
-  .paused-badge {
-    background: rgba(217,119,6,0.15); color: var(--amber); font-size: 10px; font-weight: 600;
-    padding: 2px 8px; border-radius: 5px; text-transform: uppercase; letter-spacing: 0.03em;
-  }
-  .msg-meta { display: flex; gap: 10px; align-items: center; font-size: 12px; color: var(--text-faint); margin-bottom: 8px; flex-wrap: wrap; }
-  .msg-tier {
-    padding: 2px 8px; border-radius: 5px; font-size: 10px; font-weight: 600;
-    text-transform: uppercase; letter-spacing: 0.03em;
-  }
-  .msg-tier.auto { background: rgba(25,116,138,0.14); color: var(--teal); }
-  .msg-tier.needs_approval { background: rgba(217,119,6,0.15); color: var(--amber); }
-  .msg-tier.urgent { background: rgba(176,57,47,0.14); color: var(--danger); }
-  .msg-tier.itinerary { background: rgba(166,245,192,0.4); color: var(--navy); }
-  .msg-tier.human_requested { background: rgba(25,116,138,0.14); color: var(--teal); }
-  .msg-channel { text-transform: uppercase; opacity: 0.6; }
-  .msg-lang { padding: 1px 7px; border-radius: 4px; background: var(--bg-raised); font-weight: 500; text-transform: uppercase; font-size: 10.5px; }
-  .msg-guest {
-    font-size: 14.5px; color: var(--text); margin-bottom: 4px; padding: 8px 0 0;
-  }
-  .msg-translation {
-    font-size: 12.5px; color: var(--text-faint); font-style: italic; margin-bottom: 8px; padding: 0 0 4px;
-  }
-  .msg-draft {
-    background: var(--bg-raised); border-radius: 10px; padding: 12px 14px; margin: 10px 0;
-    font-size: 13.5px; color: var(--text-dim);
-  }
-  .msg-draft-label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-faint); margin-bottom: 4px; font-weight: 600; }
-  .msg-actions { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-  .edit-drawer {
-    display: none; margin-top: 12px; background: var(--bg-raised); padding: 14px;
-    border-radius: 10px;
-  }
-  .edit-drawer.open { display: block; }
-  .edit-drawer textarea {
-    width: 100%; min-height: 110px; margin-bottom: 10px; box-sizing: border-box;
-    padding: 10px 12px; font-size: 13.5px; font-family: inherit; color: var(--text);
-    border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg); resize: vertical;
-  }
-  .edit-drawer textarea:focus { outline: none; border-color: var(--teal); }
+  .bar-row { margin-bottom: 14px; }
+  .bar-row-head { display: flex; justify-content: space-between; margin-bottom: 5px; }
+  .bar-row-head .name { font-weight: 500; text-transform: capitalize; }
+  .bar-row-head .count { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bar-track { height: 10px; background: var(--page); border-radius: 5px; overflow: hidden; }
+  .bar-fill { height: 100%; background: var(--teal); border-radius: 5px; }
 
-  /* ---- Full conversation thread view ---- */
-  .thread-view { display: none; margin-top: 10px; border-top: 1px dashed var(--border); padding-top: 10px; }
-  .thread-view.open { display: block; }
-  .thread-loading { font-size: 13px; color: var(--text-faint); padding: 10px 0; }
-  .thread-msg { padding: 8px 0; border-bottom: 1px solid var(--border); }
-  .thread-msg:last-child { border-bottom: none; }
-  .thread-role { font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-faint); margin-bottom: 2px; }
-  .thread-msg.guest .thread-role { color: var(--teal); }
-  .thread-msg.agent .thread-role, .thread-msg.staff .thread-role { color: var(--mint-deep); }
-  .thread-text { font-size: 13.5px; color: var(--text); }
-  .thread-translation { font-size: 12px; color: var(--text-faint); font-style: italic; margin-top: 2px; }
-  .thread-reply-row { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
-  .thread-reply-input {
-    flex: 1; padding: 8px 12px; font-size: 13px; font-family: inherit;
-    border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg);
-  }
-  .thread-reply-input:focus { outline: none; border-color: var(--teal); }
+  /* ---- Inbox ---- */
+  .inbox { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 16px; height: calc(100svh - 150px); min-height: 520px; }
+  .inbox-list { display: flex; flex-direction: column; margin: 0; min-height: 0; padding: 24px 16px 16px; }
+  .inbox-list .row { padding: 0 8px; }
+  .inbox-list h2 { font-size: 32px; }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; padding: 16px 8px 12px; }
+  .chip { min-height: 44px; padding: 0 14px; border-radius: 22px; background: var(--page); font-size: 15px; font-weight: 500; transition: background-color .16s ease-out, color .16s ease-out; }
+  .chip[aria-pressed=true] { background: var(--navy); color: #fff; }
+  .bulk-bar { display: flex; align-items: center; justify-content: space-between; min-height: 48px; padding: 0 8px; }
+  .bulk-bar label { display: flex; align-items: center; gap: 12px; min-height: 44px; font-size: 15px; color: var(--muted); cursor: pointer; }
+  input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--teal); cursor: pointer; flex: none; }
+  .msg-list { overflow-y: auto; min-height: 0; flex: 1; display: grid; align-content: start; gap: 4px; }
+  .conv { display: flex; align-items: center; gap: 4px; padding-left: 8px; border-radius: 24px; }
+  .conv.active { background: var(--page); }
+  .conv label { display: grid; place-items: center; min-width: 28px; min-height: 44px; cursor: pointer; }
+  .conv button { flex: 1; min-width: 0; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; padding: 12px 12px 12px 4px; border-radius: 24px; }
+  .conv b { font-weight: 600; font-size: 16px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+  .inbox-thread { background: var(--card); border-radius: 30px; overflow: hidden; display: grid; place-items: center; text-align: center; color: var(--muted); }
+  .inbox-thread iframe { width: 100%; height: 100%; border: 0; display: block; }
+  @media (max-width: 999px) { .inbox { grid-template-columns: minmax(0, 1fr); height: auto; min-height: 0; } .inbox-thread { display: none; } }
 
-  /* ---- Knowledge / Operators lists ---- */
-  .list-empty { padding: 40px 24px; text-align: center; color: var(--text-faint); font-size: 14px; background: var(--bg-raised); border-radius: 12px; }
-  .kb-item, .op-item {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px; padding: 16px 18px;
-    margin-bottom: 10px;
-  }
-  .kb-item .q { font-size: 14.5px; font-weight: 600; margin-bottom: 4px; }
-  .kb-item .a { font-size: 13.5px; color: var(--text-dim); margin-bottom: 8px; }
-  .kb-item .kw { font-size: 12px; color: var(--text-faint); }
-  .kb-item .kw span { display: inline-block; background: var(--bg-raised); padding: 1px 8px; border-radius: 4px; margin-right: 4px; }
-  .op-item .op-head { display: flex; gap: 8px; align-items: center; margin-bottom: 4px; flex-wrap: wrap; }
-  .op-item .name { font-size: 14.5px; font-weight: 600; }
-  .op-item .partner-tag {
-    background: var(--mint); color: var(--navy); font-size: 10.5px;
-    padding: 1px 8px; border-radius: 4px; font-weight: 600; text-transform: uppercase;
-  }
-  .op-item .meta { font-size: 12.5px; color: var(--text-dim); }
+  /* ---- Bookings ---- */
+  .booking-status { display: inline-block; padding: 3px 12px; border-radius: 14px; font-size: 14px; font-weight: 600; letter-spacing: 0; vertical-align: 2px; background: var(--citrus); }
+  .booking-status.confirmed { background: var(--mint); }
+  .booking-status.declined, .booking-status.cancelled { background: var(--page); color: var(--muted); }
+  .room-full { color: var(--danger) !important; font-weight: 500; }
+  .booking-reply { margin-top: 14px; }
+  #bookingList { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(380px, 100%), 1fr)); gap: 12px; align-items: start; }
+  #bookingList .list-empty { grid-column: 1 / -1; }
+  #bookingList .kb-item { margin: 0; }
+  .kb-item > .status:empty { display: none; }
 
-  /* ---- Guest insights ---- */
-  .insight-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  @media (max-width: 760px) { .insight-columns { grid-template-columns: 1fr; } }
-  .bar-row { margin-bottom: 12px; }
-  .bar-row-head { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
-  .bar-row-head .name { font-weight: 500; color: var(--text); text-transform: capitalize; }
-  .bar-row-head .count { color: var(--text-faint); }
-  .bar-track { height: 6px; background: var(--bg-raised); border-radius: 4px; overflow: hidden; }
-  .bar-fill { height: 100%; background: var(--teal); border-radius: 4px; transition: width 0.4s ease; }
-  .guest-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .guest-table th {
-    text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.04em;
-    color: var(--text-faint); padding: 8px 12px; border-bottom: 1px solid var(--border);
-  }
-  .guest-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); color: var(--text-dim); }
-  .guest-table tr:last-child td { border-bottom: none; }
-  .guest-table .session-id { font-family: monospace; font-size: 11.5px; color: var(--text-faint); }
-  .guest-table .lang-tag { background: var(--bg-raised); padding: 2px 8px; border-radius: 4px; font-size: 11.5px; text-transform: uppercase; font-weight: 500; }
-  .guest-table td.num, .guest-table th.num { text-align: center; }
-  .insight-caption { font-size: 12.5px; color: var(--text-faint); margin-top: -8px; margin-bottom: 14px; line-height: 1.5; }
-  .panel-head-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
-  .range-select {
-    padding: 8px 12px; font-size: 13px; font-family: inherit; color: var(--text-dim);
-    border: 1px solid var(--border-strong); border-radius: 8px; background: var(--bg-card); cursor: pointer;
-  }
-  .range-select:focus { outline: none; border-color: var(--teal); }
-  .item-actions { text-align: right; margin-top: 8px; }
+  /* ---- Guests ---- */
+  .stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+  .stats .box { margin: 0; }
+  .stats .value { font-size: clamp(34px, 5vw, 56px); font-weight: 600; letter-spacing: -.05em; line-height: 1.1; }
+  .insight-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 0 16px; }
+  @media (max-width: 760px) { .insight-columns { grid-template-columns: minmax(0, 1fr); } .stats .box { padding: 16px; border-radius: 24px; } }
+  .insight-columns .box > h3 { margin-bottom: 6px; }
+  .insight-caption { font-size: 15px; color: var(--muted); margin-bottom: 18px; }
+  .table-wrap { overflow-x: auto; background: var(--card); border-radius: 30px; padding: 10px 18px; }
+  .guest-table { width: 100%; border-collapse: collapse; }
+  .guest-table th { text-align: left; font-size: 14px; font-weight: 500; color: var(--muted); padding: 12px; }
+  .guest-table td { padding: 14px 12px; border-top: 1px solid var(--line); white-space: nowrap; }
+  .guest-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .guest-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
 
-  .add-form {
-    background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
-    padding: 20px; margin-bottom: 20px;
-  }
-  .add-form h3 { font-size: 15px; font-weight: 600; margin-bottom: 14px; }
-  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  @media (max-width: 560px) { .form-row { grid-template-columns: 1fr; } }
-  .checkbox-row { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; font-size: 13.5px; color: var(--text-dim); }
-  .checkbox-row input[type="checkbox"] { width: auto; }
-
-  /* ---- Danger zone ---- */
-  .danger-zone {
-    background: rgba(176,57,47,0.04); border: 1px solid rgba(176,57,47,0.25);
-    border-radius: 12px; padding: 20px; margin-top: 20px;
-  }
-  .danger-zone h3 { font-size: 15px; font-weight: 600; color: var(--danger); margin-bottom: 8px; }
-  .danger-zone p { font-size: 13px; color: var(--text-dim); margin-bottom: 14px; line-height: 1.5; }
-
-  /* ---- Settings: two-column layout with live preview ---- */
-  .settings-grid { display: grid; grid-template-columns: 1fr 280px; gap: 20px; align-items: start; }
-  @media (max-width: 820px) { .settings-grid { grid-template-columns: 1fr; } }
-  .preview-panel { position: sticky; top: 20px; }
-  .preview-label { font-size: 12px; font-weight: 600; color: var(--text-faint); text-transform: uppercase; letter-spacing: 0.04em; margin-bottom: 8px; }
-  .preview-widget {
-    border-radius: 14px; overflow: hidden; border: 1px solid var(--border);
-    box-shadow: 0 8px 24px rgba(10,46,74,0.08); background: #fff;
-  }
-  /* This mirrors widget-ui.html's actual header exactly: a plain white bar
-     with a bottom border — only the small logo tile itself is colored. The
-     first version of this preview colored the whole bar with primaryColor,
-     which doesn't match what guests actually see in the real widget. */
-  .preview-header {
-    display: flex; align-items: center; gap: 10px; padding: 12px 14px;
-    background: #fff; border-bottom: 1px solid rgba(10,46,74,0.08);
-  }
-  .preview-logo {
-    width: 30px; height: 30px; border-radius: 8px; background: #0a2e4a;
-    display: flex; align-items: center; justify-content: center; color: #a6f5c0; font-weight: 700;
-    font-size: 13px; flex-shrink: 0; overflow: hidden; transition: background 0.2s ease, color 0.2s ease;
-  }
+  /* ---- Settings ---- */
+  .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+  @media (max-width: 900px) { .settings-grid { grid-template-columns: minmax(0, 1fr); } }
+  .preview-panel { position: sticky; top: 20px; margin-bottom: 16px; }
+  .preview-widget { border-radius: 30px; overflow: hidden; background: var(--page); box-shadow: 0 18px 44px rgba(10, 46, 74, .16); padding: 10px; }
+  .preview-header { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 24px; background: var(--navy); color: #fff; }
+  .preview-logo { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; font-weight: 700; flex: none; overflow: hidden; background: var(--mint); }
   .preview-logo img { width: 100%; height: 100%; object-fit: cover; }
-  .preview-title { font-size: 13px; font-weight: 600; color: #0a2e4a; }
-  .preview-subtitle { font-size: 11px; color: #5fc48a; margin-top: 1px; transition: color 0.2s ease; }
-  .preview-body { padding: 14px; background: #f2f6f8; min-height: 90px; }
-  .preview-bubble {
-    background: #fff; border-radius: 10px; padding: 9px 12px; font-size: 12.5px;
-    color: #333; max-width: 90%; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+  .preview-title { font-weight: 600; line-height: 1.25; overflow-wrap: anywhere; }
+  .preview-subtitle { font-size: 14px; opacity: .85; }
+  .preview-body { padding: 18px 6px; display: grid; gap: 8px; }
+  .preview-bubble { justify-self: start; background: #fff; border-radius: 20px; padding: 10px 14px; font-size: 15px; max-width: 85%; }
+  .preview-bubble.me { justify-self: end; }
+  .code { background: var(--navy); color: var(--mint); padding: 14px 18px; border-radius: 20px; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; overflow-x: auto; white-space: nowrap; }
+  .plan-now { display: flex; justify-content: space-between; align-items: baseline; gap: 8px 20px; flex-wrap: wrap; margin-bottom: 18px; }
+  .plan-now strong { font-size: 30px; font-weight: 600; letter-spacing: -.04em; }
+  .plan-price { display: flex; justify-content: space-between; align-items: center; gap: 14px; flex-wrap: wrap; margin-top: 18px; }
+  .plan-price b { font-size: 40px; font-weight: 600; letter-spacing: -.05em; line-height: 1; }
+  .danger-zone { background: transparent; box-shadow: inset 0 0 0 1.5px var(--danger); }
+  .danger-zone p { color: var(--muted); margin-bottom: 16px; max-width: 46em; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .tab-btn:not(.active):hover, .chip:not([aria-pressed=true]):hover { background: #d5e8f0; }
+    .line-btn:hover { background: #153c58; }
+    .ask:hover b, .conv button:hover b { color: var(--navy-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   }
 </style>
 </head>
 <body>
 
-<!-- Login screen -->
-<div id="loginScreen">
-  <div class="login-card">
-    <h1>Sign in</h1>
-    <p class="sub">Access your Eazicon dashboard</p>
-    <div class="form-group">
-      <label for="loginEmail">Email</label>
-      <input type="email" id="loginEmail" placeholder="you@yourhotel.com" autocomplete="email">
-    </div>
-    <div class="form-group">
-      <label for="loginPassword">Password</label>
-      <input type="password" id="loginPassword" placeholder="Your password" autocomplete="current-password">
-    </div>
-    <button class="btn-primary" id="loginBtn" onclick="handleLogin()">Sign in</button>
-    <p class="status-line" id="loginStatus"></p>
-    <p style="text-align: center; margin-top: 20px; font-size: 13.5px; color: var(--text-dim);">
-      Don't have an account? <a href="signup.html" style="color: var(--teal); font-weight: 500;">Create one</a>
-    </p>
-  </div>
-</div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-overview" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.500-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h5l1.500 2.500h3L15 13h5"/></symbol><symbol id="i-bookings" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol><symbol id="i-rooms" viewBox="0 0 24 24"><path d="M3 18v-11M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.500" r="1.500"/></symbol><symbol id="i-knowledge" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/></symbol><symbol id="i-operators" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></symbol><symbol id="i-guests" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c.5-4 3-6 6-6s5.500 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c1.800.8 2.800 2.600 3 5.500"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.500l8 6 8-6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c.6-4 3.400-6 7-6s6.400 2 7 6"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4L3 19h18zM12 10v4M12 16.700v.1"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 15L15.500 4.500l4 4L9 19l-5 1z"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.400-4.200A8 8 0 1 1 8.600 18.700z"/></symbol><symbol id="i-voice" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3"/></symbol></svg>
 
-<!-- App -->
-<div id="appShell">
-  <header class="app-header">
-    <div class="brand">
-      <img class="brand-mark" src="/logo-white.svg" alt="">
-      <span>Eazicon</span>
+<div id="appShell" class="app" hidden>
+  <header class="app-top">
+    <div class="app-left">
+      <a href="/dashboard" class="brand" aria-label="Eazicon"><img src="/logo.svg" alt=""><span>Eazicon</span></a>
+      <select class="input hotel-selector" id="hotelSelector" aria-label="Hotel"></select>
     </div>
-    <select class="hotel-selector" id="hotelSelector"></select>
-    <div class="header-spacer"></div>
-    <div class="header-account" id="headerEmail"></div>
-    <button class="signout-btn" onclick="handleSignout()">Sign out</button>
+    <nav class="tabs" aria-label="Main">
+      <button class="tab-btn active" data-tab="overview"><svg class="icon" aria-hidden="true"><use href="#i-overview"/></svg><span>Overview</span></button>
+      <button class="tab-btn" data-tab="queue"><svg class="icon" aria-hidden="true"><use href="#i-inbox"/></svg><span>Inbox</span><b class="badge" id="queueBadge" style="display:none;">0</b></button>
+      <button class="tab-btn" data-tab="bookings"><svg class="icon" aria-hidden="true"><use href="#i-bookings"/></svg><span>Bookings</span><b class="badge" id="bookingsBadge" style="display:none;">0</b></button>
+      <button class="tab-btn" data-tab="rooms"><svg class="icon" aria-hidden="true"><use href="#i-rooms"/></svg><span>Rooms</span></button>
+      <button class="tab-btn" data-tab="knowledge"><svg class="icon" aria-hidden="true"><use href="#i-knowledge"/></svg><span>Knowledge</span></button>
+      <button class="tab-btn" data-tab="operators"><svg class="icon" aria-hidden="true"><use href="#i-operators"/></svg><span>Operators</span></button>
+      <button class="tab-btn" data-tab="guests"><svg class="icon" aria-hidden="true"><use href="#i-guests"/></svg><span>Guests</span></button>
+      <button class="tab-btn" data-tab="contact" id="contactTab" style="display:none;"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg><span>Website</span><b class="badge" id="contactBadge" style="display:none;">0</b></button>
+    </nav>
+    <div class="app-right">
+      <button class="tab-btn" data-tab="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
+      <button class="btn white small" id="signoutBtn" onclick="handleSignout()">Sign out</button>
+    </div>
   </header>
-
-  <nav class="tabs">
-    <button class="tab-btn active" data-tab="overview">Overview</button>
-    <button class="tab-btn" data-tab="queue">Message queue<span class="badge" id="queueBadge" style="display:none;">0</span></button>
-    <button class="tab-btn" data-tab="bookings">Bookings<span class="badge" id="bookingsBadge" style="display:none;">0</span></button>
-    <button class="tab-btn" data-tab="rooms">Rooms</button>
-    <button class="tab-btn" data-tab="knowledge">Knowledge base</button>
-    <button class="tab-btn" data-tab="operators">Operators</button>
-    <button class="tab-btn" data-tab="guests">Guests</button>
-    <button class="tab-btn" data-tab="settings">Settings</button>
-    <button class="tab-btn" data-tab="contact" id="contactTab" style="display:none;">Website messages<span class="badge" id="contactBadge" style="display:none;">0</span></button>
-  </nav>
 
   <main class="content">
     <!-- Overview -->
     <section class="tab-panel active" id="tab-overview">
-      <div class="panel-head">
-        <div>
-          <h2>Overview</h2>
-          <p>Last 24 hours of concierge activity</p>
+      <div class="hello">
+        <h1 id="hello">Loading...</h1>
+        <button class="btn white small" onclick="loadQueue()">Refresh</button>
+      </div>
+      <div class="notice" id="planNotice" hidden><b></b><button class="btn small" onclick="openPlan()">See your plan</button></div>
+      <div class="over">
+        <div class="box dark">
+          <h3>Answered by AI</h3>
+          <div class="gauge">
+            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="gaugeArc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
+            <div><strong id="gaugePct">0%</strong><span id="gaugeText"></span></div>
+          </div>
+          <button class="line-btn" onclick="filterQueueByTier('needs_approval')">Needs your approval<b id="stat-approve">0</b></button>
+          <button class="line-btn" onclick="filterQueueByTier('urgent')">Urgent<b id="stat-urgent">0</b></button>
+          <button class="line-btn" onclick="filterQueueByTier('human_requested')">Wants a person<b id="stat-human">0</b></button>
         </div>
-        <button class="btn-ghost" onclick="loadQueue()">↻ Refresh</button>
+        <div class="box waiting">
+          <div class="row" style="margin-bottom: 14px;"><h3>Waiting for you</h3><button class="btn pale small" onclick="filterQueueByTier(null)">Open inbox</button></div>
+          <div id="overviewWaiting"></div>
+        </div>
+        <div class="box mint" id="overviewBooking"></div>
+        <div class="box"><h3>Guest languages this week</h3><div id="overviewLanguages"></div></div>
+        <div class="box">
+          <h3>Where guests reach you</h3>
+          <div class="way"><svg class="icon" aria-hidden="true"><use href="#i-web"/></svg><div><b>Website chat and QR code</b><small>Always on</small></div><a class="btn pale small" id="overviewChat" target="_blank" rel="noopener">Try it</a></div>
+          <div class="way"><svg class="icon" aria-hidden="true"><use href="#i-chat"/></svg><div><b>WhatsApp</b><small id="overviewWhatsApp"></small></div><button class="btn pale small" onclick="switchTab('settings'); document.getElementById('whatsappBox').scrollIntoView();">Set up</button></div>
+          <div class="way"><svg class="icon" aria-hidden="true"><use href="#i-voice"/></svg><div><b>Spoken replies</b><small id="overviewVoiceText"></small></div><label class="switch"><input type="checkbox" id="overviewVoice" aria-label="Spoken replies" onchange="setVoiceReplies(this)"><i></i></label></div>
+        </div>
+        <div class="box teach" id="overviewTeach"></div>
       </div>
-      <div class="stats-grid" id="statsGrid">
-        <div class="stat-card auto" onclick="filterQueueByTier('auto')"><div class="label">Auto answered</div><div class="value" id="stat-auto">—</div></div>
-        <div class="stat-card approve" onclick="filterQueueByTier('needs_approval')"><div class="label">Needs attention</div><div class="value" id="stat-approve">—</div></div>
-        <div class="stat-card urgent" onclick="filterQueueByTier('urgent')"><div class="label">Urgent</div><div class="value" id="stat-urgent">—</div></div>
-        <div class="stat-card human" onclick="filterQueueByTier('human_requested')"><div class="label">Wants a human</div><div class="value" id="stat-human">—</div></div>
-      </div>
-      <div id="overviewRecent"></div>
     </section>
 
-    <!-- Queue -->
+    <!-- Inbox -->
     <section class="tab-panel" id="tab-queue">
-      <div class="panel-head">
-        <div>
-          <h2>Message queue</h2>
-          <p>Drafts awaiting your review and urgent items needing attention</p>
+      <div class="inbox">
+        <div class="box inbox-list">
+          <div class="row"><h2>Inbox</h2><button class="btn pale small" onclick="loadQueue()">Refresh</button></div>
+          <div class="chips" id="queueChips" role="group" aria-label="Show">
+            <button class="chip" data-tier="">Waiting</button>
+            <button class="chip" data-tier="urgent">Urgent</button>
+            <button class="chip" data-tier="human_requested">Wants a person</button>
+            <button class="chip" data-tier="needs_approval">To approve</button>
+            <button class="chip" data-tier="auto">Answered by AI</button>
+          </div>
+          <div class="bulk-bar" id="bulkBar">
+            <label><input type="checkbox" id="selectAllQueue" onchange="toggleSelectAll(this.checked)">Select all</label>
+            <button class="btn warn small" id="bulkDismissBtn" style="display: none;" onclick="bulkDismiss()">Dismiss (<span id="bulkCount">0</span>)</button>
+          </div>
+          <div class="msg-list" id="queueList"></div>
         </div>
-        <button class="btn-ghost" onclick="loadQueue()">↻ Refresh</button>
+        <div class="inbox-thread" id="inboxThread"><p>Pick a conversation to read it here.</p></div>
       </div>
-      <div class="queue-filter-chip" id="queueFilterChip" style="display: none;">
-        Showing: <span></span>
-        <button onclick="clearQueueFilter()" aria-label="Clear filter">×</button>
-      </div>
-      <div class="bulk-bar">
-        <label style="display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-dim); cursor: pointer;">
-          <input type="checkbox" id="selectAllQueue" onchange="toggleSelectAll(this.checked)">
-          Select all
-        </label>
-        <button class="btn-danger" id="bulkDismissBtn" style="display: none;" onclick="bulkDismiss()">Dismiss selected (<span id="bulkCount">0</span>)</button>
-      </div>
-      <div class="msg-list" id="queueList"></div>
     </section>
 
     <!-- Knowledge base -->
-    <section class="tab-panel" id="tab-knowledge">
+    <section class="tab-panel split" id="tab-knowledge">
       <div class="panel-head">
         <div>
           <h2>Knowledge base</h2>
-          <p>FAQ answers your concierge can send automatically without approval</p>
+          <p>Your concierge answers these by itself, without asking you first.</p>
         </div>
       </div>
-      <div class="add-form">
+      <div class="box">
         <h3>Add a new answer</h3>
-        <div class="form-group">
+        <div class="field">
           <label for="kbQ">Question</label>
           <input type="text" id="kbQ" placeholder="e.g. What time is checkout?" autocorrect="on" autocapitalize="sentences" spellcheck="true">
         </div>
-        <div class="form-group">
+        <div class="field">
           <label for="kbA">Answer</label>
           <textarea id="kbA" placeholder="e.g. Checkout is at 11:00 AM. Late checkout available until 1 PM for $20." autocorrect="on" autocapitalize="sentences" spellcheck="true"></textarea>
         </div>
-        <div class="form-group">
+        <div class="field">
           <label for="kbKw">Keywords (comma-separated, for matching guest messages)</label>
           <input type="text" id="kbKw" placeholder="checkout, check out, leave, departure">
         </div>
-        <button class="btn-primary" style="width: auto; padding: 10px 22px;" onclick="addKnowledge()">Add answer</button>
-        <p class="status-line" id="kbStatus"></p>
+        <button class="btn" onclick="addKnowledge()">Add answer</button>
+        <p class="status" id="kbStatus"></p>
       </div>
       <div id="kbList"></div>
 
-      <div class="panel-head" style="margin-top: 32px;">
+      <div class="panel-head">
         <div>
-          <h2 style="font-size: 18px;">Discovery questions</h2>
-          <p>One question the concierge proactively asks in a new guest's first conversation, before something becomes a problem. For example, asking about allergies before a meal goes wrong, not after.</p>
+          <h3>First question to new guests</h3>
+          <p>Your concierge asks this once, in a new guest's first conversation. For example, about allergies before the first meal.</p>
         </div>
       </div>
-      <div class="add-form">
+      <div class="box">
         <h3>Add a question</h3>
-        <div class="form-group">
+        <div class="field">
           <label for="dqText">Question</label>
           <input type="text" id="dqText" placeholder="e.g. Any dietary restrictions or allergies we should know about?" autocorrect="on" autocapitalize="sentences" spellcheck="true">
         </div>
-        <button class="btn-primary" style="width: auto; padding: 10px 22px;" onclick="addDiscoveryQuestion()">Add question</button>
-        <p class="status-line" id="dqStatus"></p>
+        <button class="btn" onclick="addDiscoveryQuestion()">Add question</button>
+        <p class="status" id="dqStatus"></p>
       </div>
       <div id="dqList"></div>
     </section>
 
     <!-- Operators -->
-    <section class="tab-panel" id="tab-operators">
+    <section class="tab-panel split" id="tab-operators">
       <div class="panel-head">
         <div>
-          <h2>Local operators</h2>
-          <p>Partnered activity providers get priority in itinerary recommendations</p>
+          <h2>Operators</h2>
+          <p>Tours and activities your concierge suggests to guests. Partners come first.</p>
         </div>
       </div>
-      <div class="add-form">
+      <div class="box">
         <h3>Add operator</h3>
-        <div class="form-group">
+        <div class="field">
           <label for="opName">Name</label>
           <input type="text" id="opName" placeholder="e.g. Mnemba Snorkeling Tours" autocorrect="on" autocapitalize="words" spellcheck="true">
         </div>
-        <div class="form-row">
-          <div class="form-group">
+        <div class="two">
+          <div class="field">
             <label for="opCat">Category</label>
             <select id="opCat">
               <option value="snorkel">Snorkeling</option>
@@ -496,13 +358,13 @@
               <option value="transport">Transport</option>
             </select>
           </div>
-          <div class="form-group">
+          <div class="field">
             <label for="opPrice">Price per person (USD)</label>
             <input type="number" id="opPrice" placeholder="55" step="1">
           </div>
         </div>
-        <div class="form-row">
-          <div class="form-group">
+        <div class="two">
+          <div class="field">
             <label for="opTier">Tier (for safari, matches property level)</label>
             <select id="opTier">
               <option value="">—</option>
@@ -511,45 +373,42 @@
               <option value="high">High (luxury)</option>
             </select>
           </div>
-          <div class="form-group">
+          <div class="field">
             <label for="opDays">Duration (days)</label>
             <input type="number" id="opDays" value="1" min="1">
           </div>
         </div>
-        <div class="checkbox-row">
-          <input type="checkbox" id="opPartner">
-          <label for="opPartner">This is a partnered operator (gets priority)</label>
-        </div>
-        <button class="btn-primary" style="width: auto; padding: 10px 22px;" onclick="addOperator()">Add operator</button>
-        <p class="status-line" id="opStatus"></p>
+        <label class="switch" style="margin-bottom: 18px;"><span><b>Partner</b><small>Suggested to guests first</small></span><input type="checkbox" id="opPartner"><i></i></label>
+        <button class="btn" onclick="addOperator()">Add operator</button>
+        <p class="status" id="opStatus"></p>
       </div>
       <div id="opList"></div>
     </section>
 
     <!-- Rooms -->
-    <section class="tab-panel" id="tab-rooms">
+    <section class="tab-panel split" id="tab-rooms">
       <div class="panel-head">
         <div>
           <h2>Rooms</h2>
           <p>Guests can ask to book or upgrade to these rooms in the chat. Eazicon only counts bookings you confirm here, so always check your own calendar and Booking.com before you confirm.</p>
         </div>
       </div>
-      <div class="add-form">
+      <div class="box">
         <h3>Add a room type</h3>
-        <div class="form-row">
-          <div class="form-group"><label for="rmName">Name</label><input type="text" id="rmName" maxlength="80" placeholder="Double room, sea view"></div>
-          <div class="form-group"><label for="rmDesc">Short description (guests see this)</label><input type="text" id="rmDesc" maxlength="300" placeholder="King bed, balcony, breakfast included"></div>
+        <div class="two">
+          <div class="field"><label for="rmName">Name</label><input type="text" id="rmName" maxlength="80" placeholder="Double room, sea view"></div>
+          <div class="field"><label for="rmDesc">Short description (guests see this)</label><input type="text" id="rmDesc" maxlength="300" placeholder="King bed, balcony, breakfast included"></div>
         </div>
-        <div class="form-row">
-          <div class="form-group"><label for="rmPrice">Price per night</label><input type="number" id="rmPrice" min="0" step="any" placeholder="80"></div>
-          <div class="form-group"><label for="rmCurrency">Currency</label><select id="rmCurrency"><option>USD</option><option>TZS</option><option>EUR</option></select></div>
+        <div class="two">
+          <div class="field"><label for="rmPrice">Price per night</label><input type="number" id="rmPrice" min="0" step="any" placeholder="80"></div>
+          <div class="field"><label for="rmCurrency">Currency</label><select id="rmCurrency"><option>USD</option><option>TZS</option><option>EUR</option></select></div>
         </div>
-        <div class="form-row">
-          <div class="form-group"><label for="rmGuests">Guests per room</label><input type="number" id="rmGuests" min="1" max="20" value="2"></div>
-          <div class="form-group"><label for="rmQty">How many of these rooms you have</label><input type="number" id="rmQty" min="1" max="500" value="1"></div>
+        <div class="two">
+          <div class="field"><label for="rmGuests">Guests per room</label><input type="number" id="rmGuests" min="1" max="20" value="2"></div>
+          <div class="field"><label for="rmQty">How many of these rooms you have</label><input type="number" id="rmQty" min="1" max="500" value="1"></div>
         </div>
-        <button class="btn-primary" style="width: auto; padding: 10px 22px;" onclick="addRoom()">Add room</button>
-        <p class="status-line" id="rmStatus"></p>
+        <button class="btn" onclick="addRoom()">Add room</button>
+        <p class="status" id="rmStatus"></p>
       </div>
       <div id="roomList"></div>
     </section>
@@ -561,7 +420,7 @@
           <h2>Bookings</h2>
           <p>Requests guests sent from the chat. Nothing is booked until you confirm it, and your answer goes to the guest in their language.</p>
         </div>
-        <button class="btn-ghost" onclick="loadBookings()">↻ Refresh</button>
+        <button class="btn white small" onclick="loadBookings()">Refresh</button>
       </div>
       <div id="bookingList"></div>
     </section>
@@ -573,7 +432,7 @@
           <h2>Website messages</h2>
           <p>What visitors wrote on the Eazicon contact page. Only you can see this, hotels can't.</p>
         </div>
-        <button class="btn-ghost" onclick="loadContactMessages()">↻ Refresh</button>
+        <button class="btn white small" onclick="loadContactMessages()">Refresh</button>
       </div>
       <div id="contactList"></div>
     </section>
@@ -583,40 +442,40 @@
       <div class="panel-head">
         <div>
           <h2>Guest insights</h2>
-          <p>Language and behavior patterns across guests this property has talked to. Not names or identity, just what's useful for planning.</p>
+          <p>Languages and interests of the guests you talked to. No names, only what helps you plan.</p>
         </div>
         <div class="panel-head-actions">
-          <select id="giRange" class="range-select" onchange="loadGuestInsights()">
+          <select id="giRange" class="input range-select" aria-label="Period" onchange="loadGuestInsights()">
             <option value="week">This week</option>
             <option value="month" selected>This month</option>
             <option value="year">This year</option>
             <option value="all">All time</option>
           </select>
-          <button class="btn-ghost" onclick="loadGuestInsights()">↻ Refresh</button>
+          <button class="btn white small" onclick="loadGuestInsights()">Refresh</button>
         </div>
       </div>
 
-      <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
-        <div class="stat-card"><div class="label">Unique guests</div><div class="value" id="gi-total">—</div></div>
-        <div class="stat-card"><div class="label">Repeat guests</div><div class="value" id="gi-repeat">—</div></div>
-        <div class="stat-card"><div class="label">Total messages</div><div class="value" id="gi-messages">—</div></div>
+      <div class="stats">
+        <div class="box"><div>Unique guests</div><div class="value" id="gi-total">—</div></div>
+        <div class="box"><div>Repeat guests</div><div class="value" id="gi-repeat">—</div></div>
+        <div class="box"><div>Total messages</div><div class="value" id="gi-messages">—</div></div>
       </div>
 
       <div class="insight-columns">
-        <div class="add-form">
+        <div class="box">
           <h3>Top languages</h3>
-          <p class="insight-caption">Useful for deciding which languages to staff or pre-translate signage for. Language doesn't necessarily indicate nationality; a guest speaking Portuguese could be from Brazil, Portugal, Angola, or elsewhere.</p>
+          <p class="insight-caption">Helps you decide which languages your team and signs need.</p>
           <div id="topLanguages"></div>
         </div>
-        <div class="add-form">
+        <div class="box">
           <h3>Top requested activities</h3>
-          <p class="insight-caption">What guests actually ask the itinerary builder for. Useful for deciding which local operators to partner with next.</p>
+          <p class="insight-caption">Helps you decide which operators to partner with next.</p>
           <div id="topInterests"></div>
         </div>
       </div>
 
-      <div class="panel-head" style="margin-top: 24px; margin-bottom: 12px;">
-        <h3 style="font-size: 15px; font-weight: 600;">Individual guests</h3>
+      <div class="panel-head" style="margin-top: 24px;">
+        <h3>Guests</h3>
       </div>
       <div id="guestTable"></div>
     </section>
@@ -625,18 +484,16 @@
     <section class="tab-panel" id="tab-settings">
       <div class="panel-head">
         <div>
-          <h2>Property settings</h2>
-          <p>Branding, plan, and how the concierge presents itself to guests</p>
+          <h2>Settings</h2>
         </div>
       </div>
       <div class="settings-grid">
-        <div class="add-form">
-          <div class="form-group">
+        <div class="box">
+          <div class="field">
             <label for="setName">Property name</label>
             <input type="text" id="setName" oninput="updatePreview()">
           </div>
-          <div class="form-row">
-            <div class="form-group">
+          <div class="field">
               <label for="setType">Property type</label>
               <select id="setType">
                 <option value="hostel">Hostel or backpackers</option>
@@ -649,67 +506,52 @@
                 <option value="other">Other</option>
               </select>
             </div>
-            <div class="form-group">
-              <label for="setPlan">Plan</label>
-              <select id="setPlan">
-                <option value="free">Free</option>
-                <option value="standard">Standard</option>
-                <option value="premium">Premium</option>
-                <option value="trial" disabled>Trial</option>
-              </select>
-              <p id="setPlanNote" style="font-size: 12.5px; color: var(--text-dim); margin-top: 6px;"></p>
+
+          <div class="field">
+            <label for="setWebsite">Take the color from your website <small>(works when the site declares one)</small></label>
+            <div class="row">
+              <input type="url" id="setWebsite" placeholder="https://yourhotel.com">
+              <button type="button" class="btn pale small" onclick="fetchBrandColor()">Fetch color</button>
             </div>
+            <p class="status" id="fetchColorStatus" style="text-align: left;"></p>
           </div>
 
-          <div class="form-group">
-            <label for="setWebsite">Pull colors from your website <span style="color: var(--text-faint); font-weight: 400;">(best-effort, looks for a declared theme color)</span></label>
-            <div style="display: flex; gap: 8px;">
-              <input type="url" id="setWebsite" placeholder="https://yourhotel.com" style="flex: 1;">
-              <button type="button" class="btn-ghost" style="white-space: nowrap;" onclick="fetchBrandColor()">Fetch color</button>
-            </div>
-            <p class="status-line" id="fetchColorStatus" style="text-align: left;"></p>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label for="setColor">Primary color</label>
+          <div class="two">
+            <div class="field">
+              <label for="setColor">Main color</label>
               <input type="color" id="setColor" value="#0a2e4a" oninput="updatePreview()">
             </div>
-            <div class="form-group">
+            <div class="field">
               <label for="setAccent">Accent color</label>
               <input type="color" id="setAccent" value="#a6f5c0" oninput="updatePreview()">
             </div>
           </div>
-          <div class="form-group">
-            <label for="setAgentName">Assistant name <span style="color: var(--text-faint); font-weight: 400;">(what guests see as the chat title, e.g. "Amara" or "Zanzi Concierge")</span></label>
+          <div class="field">
+            <label for="setAgentName">Assistant name <small>(guests see it at the top of the chat)</small></label>
             <input type="text" id="setAgentName" placeholder="Defaults to “[Your Hotel] Assistant”" oninput="updatePreview()">
           </div>
-          <div class="form-group">
-            <label for="setTagline">Tagline (shown on branded chat page)</label>
+          <div class="field">
+            <label for="setTagline">Tagline <small>(on your own chat page)</small></label>
             <input type="text" id="setTagline" placeholder="Your stay, your way" oninput="updatePreview()">
           </div>
 
-          <div class="form-group">
-            <label for="setLogo">Logo URL</label>
+          <div class="field">
+            <label for="setLogo">Logo link</label>
             <input type="url" id="setLogo" placeholder="https://yourhotel.com/logo.png" oninput="updatePreview()">
           </div>
-          <div class="form-group">
-            <label for="setLogoFile">Or upload a logo directly <span style="color: var(--text-faint); font-weight: 400;">(keep it under ~200KB, stored inline)</span></label>
+          <div class="field">
+            <label for="setLogoFile">Or upload a logo <small>(best under 200 KB)</small></label>
             <input type="file" id="setLogoFile" accept="image/*" onchange="handleLogoUpload(event)">
           </div>
 
-          <div class="checkbox-row">
-            <input type="checkbox" id="setVoice">
-            <label for="setVoice">Enable voice replies (Premium plan required)</label>
-          </div>
-          <button class="btn-primary" style="width: auto; padding: 10px 22px;" onclick="saveSettings()">Save changes</button>
-          <p class="status-line" id="setStatus"></p>
+          <button class="btn" onclick="saveSettings()">Save changes</button>
+          <p class="status" id="setStatus"></p>
         </div>
 
         <!-- Live preview: mirrors the widget header so a manager can see color
              and name changes reflected immediately, without saving first. -->
         <div class="preview-panel">
-          <div class="preview-label">Live preview</div>
+          <p class="label">What guests see</p>
           <div class="preview-widget">
             <div class="preview-header" id="previewHeader">
               <div class="preview-logo" id="previewLogo">·</div>
@@ -720,71 +562,79 @@
             </div>
             <div class="preview-body">
               <div class="preview-bubble">Hi! Ask me anything about your stay.</div>
+              <div class="preview-bubble me" id="previewMe">What time is breakfast?</div>
             </div>
           </div>
         </div>
       </div>
 
-      <div class="add-form" style="margin-top: 20px;">
-        <h3>Install your widget</h3>
-        <p style="font-size: 13.5px; color: var(--text-dim); margin-bottom: 12px;">Copy this into your website's HTML, anywhere before <code>&lt;/body&gt;</code>.</p>
-        <div style="background: var(--navy); color: var(--mint); padding: 12px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; overflow-x: auto; white-space: nowrap;" id="embedCode">Loading...</div>
-        <p style="font-size: 13px; color: var(--text-dim); margin-top: 12px;">
-          Your standalone chat page: <a id="chatLink" href="#" target="_blank" style="color: var(--teal);">Loading...</a>
+      <div class="box" id="planBox">
+        <div class="plan-now"><h3>Your plan</h3><span class="muted" id="planText"></span></div>
+        <div class="field"><label for="planRooms">How many rooms do you have?</label><input type="number" id="planRooms" inputmode="numeric" min="1" max="5000" oninput="showPlanPrice()"></div>
+        <label class="switch"><span><b>Spoken replies</b><small id="planVoiceText"></small></span><input type="checkbox" id="planVoice" onchange="showPlanPrice()"><i></i></label>
+        <label class="switch"><span><b>Pay for the year</b><small>You get 2 months free</small></span><input type="checkbox" id="planYearly" onchange="showPlanPrice()"><i></i></label>
+        <div class="plan-price"><span><b id="planPrice"></b> <span class="muted" id="planPer"></span></span><button class="btn citrus" onclick="requestPlan()">Ask for this plan</button></div>
+        <p class="status" id="planStatus" role="status"></p>
+      </div>
+
+      <div class="box">
+        <h3>Add the chat to your website</h3>
+        <p class="muted" style="margin-bottom: 14px;">Copy this into your website's HTML, anywhere before <code>&lt;/body&gt;</code>.</p>
+        <div class="code" id="embedCode">Loading...</div>
+        <p class="muted" style="margin-top: 14px; overflow-wrap: anywhere;">
+          Your own chat page: <a id="chatLink" href="#" target="_blank">Loading...</a>
         </p>
       </div>
 
-      <div class="add-form" style="margin-top: 20px;">
+      <div class="box" id="whatsappBox">
         <h3>WhatsApp Business</h3>
-        <p style="font-size: 13.5px; color: var(--text-dim); margin-bottom: 14px;">Connect your own WhatsApp Business number via Meta's Cloud API so guests can message you there too. Text only for now, voice notes aren't supported yet. You'll need a Meta Business app with WhatsApp added, see <a href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started" target="_blank" style="color: var(--teal);">Meta's setup guide</a> for the phone number ID and access token.</p>
+        <p class="muted" style="margin-bottom: 18px; max-width: 46em;">Connect your own WhatsApp Business number via Meta's Cloud API so guests can message you there too. Text only for now, voice notes aren't supported yet. You'll need a Meta Business app with WhatsApp added, see <a href="https://developers.facebook.com/docs/whatsapp/cloud-api/get-started" target="_blank">Meta's setup guide</a> for the phone number ID and access token.</p>
 
-        <div class="form-group">
+        <div class="field">
           <label for="waPhoneId">Phone number ID</label>
           <input type="text" id="waPhoneId" placeholder="From your Meta app's WhatsApp settings">
         </div>
-        <div class="form-group">
+        <div class="field">
           <label for="waAccessToken">Access token</label>
           <input type="password" id="waAccessToken" placeholder="Permanent or long-lived access token">
         </div>
-        <div class="form-group">
-          <label for="waAppSecret">App secret <span style="color: var(--text-faint); font-weight: 400;">(in Meta: App settings &rarr; Basic)</span></label>
+        <div class="field">
+          <label for="waAppSecret">App secret <small>(in Meta: App settings &rarr; Basic)</small></label>
           <input type="password" id="waAppSecret" autocomplete="off" placeholder="Needed before you can enable WhatsApp">
-          <p style="font-size: 12.5px; color: var(--text-faint); margin: 6px 0 0;">Proves that a message really comes from WhatsApp, so nobody can send you fake ones.</p>
+          <p class="hint" style="margin: 6px 0 8px;">Proves that a message really comes from WhatsApp, so nobody can send you fake ones.</p>
         </div>
-        <div class="form-group">
-          <label for="waVerifyToken">Verify token <span style="color: var(--text-faint); font-weight: 400;">(any string you choose)</span></label>
+        <div class="field">
+          <label for="waVerifyToken">Verify token <small>(any string you choose)</small></label>
           <input type="text" id="waVerifyToken" placeholder="e.g. a random password you make up">
         </div>
-        <div class="checkbox-row">
-          <input type="checkbox" id="waEnabled">
-          <label for="waEnabled">Enable WhatsApp</label>
+        <label class="switch" style="margin-bottom: 18px;"><b>WhatsApp on</b><input type="checkbox" id="waEnabled"><i></i></label>
+
+        <div class="field">
+          <label>Your webhook URL <small>(paste this into Meta's app dashboard, under WhatsApp &rarr; Configuration)</small></label>
+          <div class="code" id="waWebhookUrl">Loading...</div>
         </div>
 
-        <div class="form-group">
-          <label>Your webhook URL <span style="color: var(--text-faint); font-weight: 400;">(paste this into Meta's app dashboard, under WhatsApp &rarr; Configuration)</span></label>
-          <div style="background: var(--navy); color: var(--mint); padding: 10px 14px; border-radius: 8px; font-family: monospace; font-size: 12px; overflow-x: auto; white-space: nowrap;" id="waWebhookUrl">Loading...</div>
-        </div>
-
-        <div class="form-group" style="margin-top: 18px; padding-top: 18px; border-top: 1px solid var(--border);">
-          <label for="waStaffNumber">Get web chat messages on your WhatsApp too <span style="color: var(--text-faint); font-weight: 400;">(optional)</span></label>
-          <p style="font-size: 12.5px; color: var(--text-faint); margin: -2px 0 8px;">Your own personal WhatsApp number. When a web-chat message needs your attention, you'll get notified there, and can reply directly from WhatsApp, it's translated into the guest's language automatically. Reply by swiping to reply (or long-press &rarr; Reply) on the specific notification, so it knows which guest to answer.</p>
+        <div class="field" style="margin-top: 26px; padding-top: 26px; border-top: 1px solid var(--line);">
+          <label for="waStaffNumber">Get web chat messages on your WhatsApp too <small>(optional)</small></label>
+          <p class="hint" style="margin: 6px 0 8px;">Your own personal WhatsApp number. When a web-chat message needs your attention, you'll get notified there, and can reply directly from WhatsApp, it's translated into the guest's language automatically. Reply by swiping to reply (or long-press &rarr; Reply) on the specific notification, so it knows which guest to answer.</p>
           <input type="text" id="waStaffNumber" placeholder="e.g. +255712345678">
         </div>
 
-        <button class="btn-primary" style="width: auto; padding: 10px 22px;" onclick="saveWhatsApp()">Save WhatsApp settings</button>
-        <p class="status-line" id="waStatus"></p>
+        <button class="btn" onclick="saveWhatsApp()">Save WhatsApp settings</button>
+        <p class="status" id="waStatus"></p>
       </div>
 
-      <div class="danger-zone">
-        <h3>Danger zone</h3>
+      <div class="box danger-zone">
+        <h3>Clear test data</h3>
         <p>Permanently deletes every conversation, message, and guest profile for this property, and resets the usage counter. Meant for clearing out test data before going live, not for use once real guests are chatting. This cannot be undone.</p>
-        <button class="btn-danger" onclick="clearHotelData()">Clear all guest chat data</button>
-        <p class="status-line" id="clearDataStatus"></p>
+        <button class="btn warn small" onclick="clearHotelData()">Clear all guest chat data</button>
+        <p class="status" id="clearDataStatus"></p>
       </div>
     </section>
   </main>
 </div>
 
+<script src="/pricing.js"></script>
 <script>
   // ---- Config + state ----
   const API_BASE = location.origin; // dashboard served from same origin as backend
@@ -795,46 +645,12 @@
   let CURRENT_HOTEL = null;
   let uploadedLogoDataUrl = null; // set when a file is chosen; takes priority over the URL field on save
 
-  // ---- Auth flow ----
-  async function handleLogin() {
-    const btn = document.getElementById('loginBtn');
-    const status = document.getElementById('loginStatus');
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value;
-    if (!email || !password) {
-      status.className = 'status-line err';
-      status.textContent = 'Enter your email and password.';
-      return;
-    }
-    btn.disabled = true; btn.textContent = 'Signing in...';
-    status.textContent = '';
-    try {
-      const res = await fetch(`${API_BASE}/auth/signin`, {
-        method: 'POST', headers: {'Content-Type': 'application/json'},
-        body: JSON.stringify({email, password}),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Sign in failed');
-      TOKEN = data.token;
-      EMAIL = email;
-      localStorage.setItem('ezicon_token', TOKEN);
-      localStorage.setItem('ezicon_email', email);
-      await bootApp();
-    } catch (e) {
-      status.className = 'status-line err';
-      status.textContent = e.message;
-    } finally {
-      btn.disabled = false; btn.textContent = 'Sign in';
-    }
-  }
-
+  // ---- Signing in happens on /signin ----
   function handleSignout() {
     localStorage.removeItem('ezicon_token');
     localStorage.removeItem('ezicon_email');
     localStorage.removeItem('ezicon_hotel_id');
-    TOKEN = null; EMAIL = null; CURRENT_HOTEL_ID = null;
-    document.getElementById('appShell').classList.remove('show');
-    document.getElementById('loginScreen').classList.add('show');
+    window.location.href = '/signin';
   }
 
   // Authenticated fetch wrapper — auto-signs-out on 401 so an expired token
@@ -854,9 +670,8 @@
 
   // ---- Boot: fetch hotels, select current, load overview ----
   async function bootApp() {
-    document.getElementById('loginScreen').classList.remove('show');
-    document.getElementById('appShell').classList.add('show');
-    document.getElementById('headerEmail').textContent = EMAIL || '';
+    document.getElementById('appShell').hidden = false;
+    document.getElementById('signoutBtn').title = EMAIL || '';
     try {
       const res = await api('/dashboard/hotels');
       const data = await res.json();
@@ -867,7 +682,7 @@
       }
       if (!HOTELS.length) {
         document.querySelector('main.content').innerHTML =
-          '<div class="list-empty">No properties yet. <a href="signup.html" style="color: var(--teal);">Add one</a>.</div>';
+          '<div class="list-empty">No properties yet. <a href="/signup">Add one</a>.</div>';
         return;
       }
       // If saved hotel id no longer valid, fall back to first
@@ -877,8 +692,8 @@
       }
       CURRENT_HOTEL = HOTELS.find(h => h.id === CURRENT_HOTEL_ID);
       renderHotelSelector();
-      switchTab('overview');
-      loadQueue();
+      const wanted = document.querySelector(`.tab-btn[data-tab="${CSS.escape(location.hash.slice(1))}"]`);
+      switchTab(wanted ? wanted.dataset.tab : 'overview');
     } catch (e) {
       console.error(e);
     }
@@ -893,13 +708,16 @@
       localStorage.setItem('ezicon_hotel_id', CURRENT_HOTEL_ID);
       // Reload the active tab's data for the new hotel
       const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
+      openConversationId = null;
+      showThread();
       switchTab(activeTab || 'overview');
-      loadQueue();
+      if (activeTab !== 'overview' && activeTab !== 'queue') loadQueue();
     };
   }
 
   // ---- Tabs ----
   function switchTab(name) {
+    history.replaceState(null, '', name === 'overview' ? location.pathname : `#${name}`);
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
     if (name === 'knowledge') { loadKnowledge(); loadDiscoveryQuestions(); }
@@ -910,7 +728,7 @@
     else if (name === 'guests') loadGuestInsights();
     else if (name === 'settings') loadSettings();
     else if (name === 'queue') loadQueue();
-    else if (name === 'overview') loadQueue();
+    else if (name === 'overview') { loadQueue(); loadOverviewExtras(); }
   }
   document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
 
@@ -922,14 +740,12 @@
       const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/queue`);
       const data = await res.json();
       latestQueueMessages = data.messages || [];
-      // "Auto answered" is a throughput number (how many arrived today) since
-      // auto-tier messages have no pending/resolved lifecycle to track.
-      // "Needs attention" and "Urgent" use the OUTSTANDING count instead —
-      // this is what actually shrinks as staff dismiss or approve items,
-      // rather than a historical arrival count that never moves.
-      const recent = data.counts || {};
       const pending = data.pendingCounts || {};
-      document.getElementById('stat-auto').textContent = recent.auto || 0;
+      const day = data.day || { total: 0, byAi: 0 };
+      const share = day.total ? Math.round(day.byAi / day.total * 100) : 0;
+      document.getElementById('gaugePct').textContent = `${share}%`;
+      document.getElementById('gaugeText').textContent = day.total ? `${day.byAi} of ${day.total} today` : 'No messages today';
+      document.getElementById('gaugeArc').style.strokeDashoffset = 326.7 * (1 - share / 100);
       document.getElementById('stat-approve').textContent = pending.needs_approval || 0;
       document.getElementById('stat-urgent').textContent = pending.urgent || 0;
       document.getElementById('stat-human').textContent = pending.human_requested || 0;
@@ -938,7 +754,7 @@
       badge.textContent = badgeCount;
       badge.style.display = badgeCount ? 'inline-block' : 'none';
       renderQueue(latestQueueMessages);
-      renderOverviewRecent(latestQueueMessages);
+      renderOverviewWaiting(latestQueueMessages);
     } catch (e) { console.error(e); }
     if (document.querySelector('.tab-btn.active')?.dataset.tab !== 'bookings') loadBookings();
   }
@@ -961,8 +777,8 @@
           ${m.topic ? `<div class="a"><strong>${escapeHtml(m.topic)}</strong></div>` : ''}
           <div class="a" style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(m.message)}</div>
           <div class="item-actions">
-            <a class="btn-ghost" style="text-decoration: none;" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Your message to Eazicon')}">Reply by email</a>
-            ${m.handled_at ? '' : `<button class="btn-ghost" onclick="contactDone('${escapeHtml(m.id)}')">Mark as done</button>`}
+            <a class="btn pale small" style="text-decoration: none;" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Your message to Eazicon')}">Reply by email</a>
+            ${m.handled_at ? '' : `<button class="btn pale small" onclick="contactDone('${escapeHtml(m.id)}')">Mark as done</button>`}
           </div>
         </div>`).join('') : '<div class="list-empty">No messages yet.</div>';
     } catch (e) { console.error(e); }
@@ -983,7 +799,7 @@
           <div class="q">${escapeHtml(r.name)}</div>
           <div class="a">${r.price === null ? 'Price not set' : `${escapeHtml(r.currency)} ${Number(r.price).toLocaleString('en')} per night`} · up to ${Number(r.max_guests)} guests · ${Number(r.quantity)} ${r.quantity === 1 ? 'room' : 'rooms'}</div>
           ${r.description ? `<div class="a">${escapeHtml(r.description)}</div>` : ''}
-          <div class="item-actions"><button class="btn-danger" onclick="removeRoom('${escapeHtml(r.id)}')">Remove</button></div>
+          <div class="item-actions"><button class="btn warn small" onclick="removeRoom('${escapeHtml(r.id)}')">Remove</button></div>
         </div>`).join('') : '<div class="list-empty">No rooms yet. Add your room types so guests can ask to book them.</div>';
     } catch (e) { console.error(e); }
   }
@@ -997,11 +813,11 @@
       }) });
       if (!res.ok) throw new Error((await res.json()).error || 'That did not save.');
       ['rmName', 'rmDesc', 'rmPrice'].forEach(id => { document.getElementById(id).value = ''; });
-      status.className = 'status-line ok';
+      status.className = 'status ok';
       status.textContent = 'Room added.';
       loadRooms();
     } catch (e) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = e.message;
     }
   }
@@ -1022,6 +838,7 @@
       const badge = document.getElementById('bookingsBadge');
       badge.textContent = data.pending;
       badge.style.display = data.pending ? 'inline-block' : 'none';
+      renderOverviewBooking(data.bookings.find(b => b.status === 'pending'), data.pending);
       const list = document.getElementById('bookingList');
       list.innerHTML = data.bookings.length
         ? data.bookings.map(renderBooking).join('')
@@ -1052,13 +869,13 @@
         ${p.note ? `<div class="a">Guest note: ${escapeHtml(p.note)}</div>` : ''}
         ${b.staff_note ? `<div class="a">Your message: ${escapeHtml(b.staff_note)}</div>` : ''}
         ${b.status === 'pending' ? `
-          <input class="booking-reply" type="text" id="booking-note-${escapeHtml(b.id)}" maxlength="300" aria-label="Message to the guest" placeholder="Add a message for the guest, e.g. pickup at 8 AM (optional)">
+          <input class="input booking-reply" type="text" maxlength="300" aria-label="Message to the guest" placeholder="Message to the guest (optional)">
           <div class="item-actions">
-            <button class="btn-primary" style="width: auto; padding: 9px 18px;" onclick="answerBooking('${escapeHtml(b.id)}', 'confirm', this)">Confirm</button>
-            <button class="btn-danger" onclick="answerBooking('${escapeHtml(b.id)}', 'decline', this)">Decline</button>
+            <button class="btn" onclick="answerBooking('${escapeHtml(b.id)}', 'confirm', this)">Confirm</button>
+            <button class="btn warn small" onclick="answerBooking('${escapeHtml(b.id)}', 'decline', this)">Decline</button>
           </div>` : ''}
-        ${b.status === 'confirmed' ? `<div class="item-actions"><button class="btn-danger" onclick="answerBooking('${escapeHtml(b.id)}', 'cancel', this)">Cancel booking</button></div>` : ''}
-        <p class="status-line err"></p>
+        ${b.status === 'confirmed' ? `<div class="item-actions"><button class="btn warn small" onclick="answerBooking('${escapeHtml(b.id)}', 'cancel', this)">Cancel booking</button></div>` : ''}
+        <p class="status err"></p>
       </div>`;
   }
 
@@ -1068,7 +885,7 @@
     const buttons = item.querySelectorAll('button');
     buttons.forEach(b => b.disabled = true);
     try {
-      const note = document.getElementById(`booking-note-${id}`)?.value.trim() || '';
+      const note = item.querySelector('.booking-reply')?.value.trim() || '';
       const res = await api(`/dashboard/bookings/${id}/${action}`, { method: 'POST', body: JSON.stringify({ note, force }) });
       const data = await res.json().catch(() => ({}));
       if (res.status === 409 && data.error === 'full') {
@@ -1080,203 +897,159 @@
       if (data.delivered === false) alert(data.reason);
       loadBookings();
     } catch (e) {
-      item.querySelector('.status-line').textContent = e.message;
+      item.querySelector('.status').textContent = e.message;
       buttons.forEach(b => b.disabled = false);
     }
   }
 
-  // Clicking a stat card jumps to the Message queue tab, filtered to that
-  // category. "Auto answered" has no pending/actionable state, so it shows
-  // recent auto-tier messages as read-only reference rather than an
-  // actionable queue — everything else stays real and clickable through.
-  let queueFilterTier = null;
+  // ---- Inbox: one line per guest, the conversation opens beside it ----
+  let queueFilterTier = null; // null shows everything that waits for an answer
+  let openConversationId = null;
+  const wideScreen = matchMedia('(min-width: 1000px)');
+  const TIER_LABEL = { auto: 'Answered by AI', needs_approval: 'Approve a reply', urgent: 'Urgent', human_requested: 'Wants a person' };
+  const TIER_ICON = { needs_approval: 'pencil', urgent: 'alert', human_requested: 'person' };
+  const TIER_ORDER = ['urgent', 'human_requested', 'needs_approval'];
+  const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
+
   function filterQueueByTier(tier) {
-    queueFilterTier = tier;
+    queueFilterTier = tier || null;
     switchTab('queue');
     renderQueue(latestQueueMessages);
   }
-  function clearQueueFilter() {
-    queueFilterTier = null;
-    renderQueue(latestQueueMessages);
+  document.querySelectorAll('#queueChips .chip').forEach(c => c.addEventListener('click', () => filterQueueByTier(c.dataset.tier)));
+
+  // Puts the messages of one guest together. The most pressing one is shown.
+  function byConversation(messages) {
+    const groups = new Map();
+    for (const m of messages) {
+      if (!groups.has(m.conversation_id)) groups.set(m.conversation_id, []);
+      groups.get(m.conversation_id).push(m);
+    }
+    const rank = (m) => { const i = TIER_ORDER.indexOf(m.tier); return i < 0 ? 9 : i; };
+    return [...groups.values()]
+      .map(list => ({ ids: list.map(m => m.id), top: [...list].sort((a, b) => rank(a) - rank(b))[0] }))
+      .sort((a, b) => rank(a.top) - rank(b.top));
   }
+  const pendingOf = (messages) => messages.filter(m => m.approval_status === 'pending');
+  const inEnglish = (m) => stripMarkdown(m.content_english || m.content_original);
+  const guestName = (session) => `Guest ${String(session || '').replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase()}`;
+  const languageName = (code) => { try { return code ? new Intl.DisplayNames(['en'], { type: 'language' }).of(code) : ''; } catch { return code; } };
+  const describe = (m) => {
+    const at = new Date(m.created_at);
+    const time = at.toDateString() === new Date().toDateString()
+      ? at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : at.toLocaleDateString([], { day: 'numeric', month: 'short' });
+    return [TIER_LABEL[m.tier], guestName(m.guest_session), languageName(m.guest_language), m.channel === 'whatsapp' ? 'WhatsApp' : '', time].filter(Boolean).join(' · ');
+  };
 
   function renderQueue(messages) {
-    const list = document.getElementById('queueList');
-    const filterChip = document.getElementById('queueFilterChip');
-
-    let shown;
-    let emptyMsg = 'No messages awaiting attention 🎉<br><span style="font-size: 12.5px; opacity: 0.7;">Auto-answered messages appear in the Overview tab</span>';
-    let compact = false;
-
-    if (queueFilterTier === 'auto') {
-      // Auto-tier has no pending/resolved lifecycle — this is a read-only
-      // "here's what got answered automatically" reference view, not an
-      // actionable queue, so no checkboxes or approve/dismiss buttons.
-      shown = messages.filter(m => m.tier === 'auto').slice(0, 30);
-      emptyMsg = 'No auto-answered messages yet.';
-      compact = true;
-    } else if (queueFilterTier) {
-      shown = messages.filter(m => m.approval_status === 'pending' && m.tier === queueFilterTier);
-    } else {
-      // approval_status is the single source of truth — both needs_approval
-      // and urgent tiers get 'pending' on creation, so this correctly reflects
-      // what's actually been dismissed/approved rather than re-showing urgent
-      // items forever regardless of what staff do with them.
-      shown = messages.filter(m => m.approval_status === 'pending');
-    }
-
-    const chipLabel = { needs_approval: 'Needs attention', urgent: 'Urgent', auto: 'Auto answered', human_requested: 'Wants a human' }[queueFilterTier];
-    filterChip.style.display = queueFilterTier ? 'inline-flex' : 'none';
-    if (queueFilterTier) filterChip.querySelector('span').textContent = chipLabel;
-
+    document.querySelectorAll('#queueChips .chip').forEach(c => c.setAttribute('aria-pressed', (c.dataset.tier || null) === queueFilterTier));
+    const auto = queueFilterTier === 'auto';
+    // The AI already answered these, so there is nothing to select or dismiss.
+    const shown = auto ? messages.filter(m => m.tier === 'auto')
+      : pendingOf(messages).filter(m => !queueFilterTier || m.tier === queueFilterTier);
+    const groups = byConversation(shown);
+    document.getElementById('bulkBar').style.display = auto || !groups.length ? 'none' : '';
     document.getElementById('selectAllQueue').checked = false;
+    document.getElementById('queueList').innerHTML = groups.length ? groups.map(({ ids, top: m }) => `
+      <div class="conv${m.conversation_id === openConversationId ? ' active' : ''}" data-conversation="${escapeHtml(m.conversation_id)}">
+        ${auto ? '' : `<label><input type="checkbox" class="queue-checkbox" data-ids="${escapeHtml(ids.join(','))}" onchange="updateBulkBar()" aria-label="Select"></label>`}
+        <button onclick="openConversation('${escapeHtml(m.conversation_id)}')">
+          <span class="round ${escapeHtml(m.tier || 'auto')}">${icon(TIER_ICON[m.tier] || 'check')}</span>
+          <span><b>${escapeHtml(inEnglish(m))}</b><small>${escapeHtml(describe(m))}${ids.length > 1 && !auto ? ` · ${ids.length} messages` : ''}</small></span>
+        </button>
+      </div>`).join('') : `<div class="list-empty">${auto ? 'Nothing answered by the AI yet.' : 'Nothing is waiting for you.'}</div>`;
     updateBulkBar();
-    if (!shown.length) {
-      list.innerHTML = `<div class="list-empty">${emptyMsg}</div>`;
-      return;
-    }
-    list.innerHTML = shown.map(m => renderMessage(m, compact)).join('');
   }
 
-  function renderOverviewRecent(messages) {
-    const el = document.getElementById('overviewRecent');
-    const recent = messages.slice(0, 8);
-    if (!recent.length) {
-      el.innerHTML = '<div class="list-empty">No messages yet. Your concierge will start showing activity here once guests begin using it.</div>';
-      return;
-    }
-    el.innerHTML = `<h3 style="font-size: 14px; font-weight: 600; margin: 20px 0 12px; color: var(--text-dim);">Recent activity</h3>` +
-      recent.map(m => renderMessage(m, true)).join('');
+  function openConversation(id) {
+    if (!wideScreen.matches) { window.location.href = `/conversation?id=${encodeURIComponent(id)}`; return; }
+    openConversationId = id;
+    if (!document.getElementById('tab-queue').classList.contains('active')) switchTab('queue');
+    document.querySelectorAll('.conv').forEach(c => c.classList.toggle('active', c.dataset.conversation === id));
+    showThread();
+  }
+  function showThread() {
+    const box = document.getElementById('inboxThread');
+    if (!openConversationId) { box.innerHTML = '<p>Pick a conversation to read it here.</p>'; return; }
+    const frame = document.createElement('iframe');
+    frame.title = 'Conversation';
+    frame.src = `/conversation?id=${encodeURIComponent(openConversationId)}&embed=1`;
+    box.replaceChildren(frame);
+  }
+  // The conversation tells us when something in it was answered.
+  addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'conversation-changed') loadQueue(); });
+
+  // ---- Overview ----
+  function renderOverviewWaiting(messages) {
+    const groups = byConversation(pendingOf(messages));
+    const n = groups.length;
+    document.getElementById('hello').textContent = n ? `${n} ${n === 1 ? 'guest is' : 'guests are'} waiting for you` : 'Every guest has an answer';
+    document.getElementById('overviewWaiting').innerHTML = n ? groups.slice(0, 4).map(({ top: m }) => `
+      <button class="ask" onclick="openConversation('${escapeHtml(m.conversation_id)}')">
+        <span class="round ${escapeHtml(m.tier)}">${icon(TIER_ICON[m.tier] || 'check')}</span>
+        <span style="min-width: 0;"><b>${escapeHtml(inEnglish(m))}</b><small>${escapeHtml(describe(m))}</small></span>
+        ${icon('arrow')}
+      </button>`).join('') : '<p class="muted">New questions that need you will show up here.</p>';
+
+    // The newest question the AI needed help with is a good one to teach it.
+    const hard = pendingOf(messages).find(m => m.tier === 'needs_approval');
+    const box = document.getElementById('overviewTeach');
+    box.innerHTML = `<h3>Teach the AI</h3><p class="muted">${hard ? 'A guest asked this and the AI needed your help.' : 'Add an answer once, and the AI gives it to every guest in their own language.'}</p>
+      ${hard ? '<blockquote></blockquote>' : ''}<button class="btn citrus">Add an answer</button>`;
+    if (hard) box.querySelector('blockquote').textContent = inEnglish(hard);
+    box.querySelector('button').addEventListener('click', () => {
+      switchTab('knowledge');
+      if (hard) document.getElementById('kbQ').value = inEnglish(hard);
+      document.getElementById(hard ? 'kbA' : 'kbQ').focus();
+    });
   }
 
-  // Display labels — "needs_approval" reads as "Needs attention" everywhere in
-  // the dashboard, since that's clearer than "approval" (which implies staff
-  // are approving a purchase or similar, not just reviewing a draft reply).
-  const DASH_TIER_LABEL = { auto: 'Auto answered', needs_approval: 'Needs attention', urgent: 'Urgent', itinerary: 'Itinerary', booking: 'Booking', human_requested: 'Wants a human', limit_reached: 'Limit reached' };
-
-  function renderMessage(m, compact = false) {
-    const isPending = m.approval_status === 'pending';
-    const isUrgent = m.tier === 'urgent';
-    const isHandoff = m.tier === 'urgent' || m.tier === 'human_requested';
-    const cls = isUrgent ? 'urgent-item' : (isPending ? 'pending' : '');
-    const timeStr = new Date(m.created_at).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
-    // Show the English translation under the guest's original message whenever
-    // it differs — this is what lets a manager sanity-check the concierge's
-    // read of the message even if the tier decision looks off.
-    const translationLine = (m.content_english && m.content_english !== m.content_original)
-      ? `<div class="msg-translation">→ ${escapeHtml(stripMarkdown(m.content_english))}</div>` : '';
-    const draftBlock = m.approval_draft ? `
-      <div class="msg-draft">
-        <div class="msg-draft-label">Suggested reply</div>
-        ${escapeHtml(stripMarkdown(m.approval_draft))}
-      </div>` : '';
-    // Urgent and human-requested items already sent their acknowledgment to
-    // the guest automatically — there's no draft to approve or edit, just a
-    // "mark handled" action once staff have dealt with it directly. When
-    // the AI is paused for this conversation (a human already took over),
-    // also offer Resume AI so it can start answering again.
-    const resumeBtn = m.ai_paused
-      ? `<button class="btn-ghost" onclick="resumeAi('${m.conversation_id}')">▶ Resume AI</button>` : '';
-    const actions = isPending && isHandoff ? `
-      <div class="msg-actions">
-        <button class="btn-primary" style="width: auto; padding: 8px 16px; font-size: 13px;" onclick="dismissMessage('${m.id}')">✓ Mark resolved</button>
-        ${resumeBtn}
-      </div>` : isPending ? `
-      <div class="msg-actions">
-        <button class="btn-primary" style="width: auto; padding: 8px 16px; font-size: 13px;" onclick="approveMessage('${m.id}')">✓ Send as-is</button>
-        <button class="btn-ghost" onclick="toggleEdit('${m.id}')">Edit before sending</button>
-        <button class="btn-danger" onclick="dismissMessage('${m.id}')">Dismiss</button>
-      </div>
-      <div class="edit-drawer" id="edit-${m.id}">
-        <textarea id="edit-text-${m.id}">${escapeHtml(stripMarkdown(m.approval_draft || ''))}</textarea>
-        <button class="btn-primary" style="width: auto; padding: 8px 16px; font-size: 13px;" onclick="approveMessage('${m.id}', true)">Send edited reply</button>
-      </div>` : (m.ai_paused ? `<div class="msg-actions">${resumeBtn}</div>` : '');
-    // Opens the conversation in its own page/window rather than expanding
-    // inline — easier to work with a full thread while keeping the queue
-    // list itself uncluttered, and lets a manager keep it open in a
-    // separate tab while triaging the rest of the queue.
-    const viewThreadLink = m.conversation_id
-      ? `<button class="btn-ghost" style="margin-top: 8px;" onclick="window.open('conversation?id=${m.conversation_id}', '_blank')">View full conversation</button>` : '';
-    const checkbox = (!compact && isPending)
-      ? `<input type="checkbox" class="queue-checkbox" data-id="${m.id}" onchange="updateBulkBar()" style="margin-right: 8px;">` : '';
-    // A consistent color per guest, so a manager juggling several
-    // simultaneous conversations can tell them apart at a glance without
-    // reading every session id.
-    const guestColor = hashColor(m.guest_session || m.conversation_id || '');
-    return `
-      <div class="msg-item ${cls}">
-        <div class="msg-meta">
-          ${checkbox}
-          <span class="guest-dot" style="background: ${guestColor};" title="Guest ${(m.guest_session || '').slice(0, 6)}"></span>
-          <span class="msg-tier ${m.tier || 'auto'}">${DASH_TIER_LABEL[m.tier] || m.tier || 'Auto answered'}</span>
-          <span class="msg-channel">${m.channel || 'web'}</span>
-          ${m.guest_language ? `<span class="msg-lang">${m.guest_language}</span>` : ''}
-          ${m.ai_paused ? '<span class="paused-badge">AI paused</span>' : ''}
-          <span>${timeStr}</span>
-        </div>
-        <div class="msg-guest">${escapeHtml(stripMarkdown(m.content_original))}</div>
-        ${translationLine}
-        ${!compact ? draftBlock : ''}
-        ${!compact ? actions : ''}
-        ${viewThreadLink}
-      </div>`;
+  function renderOverviewBooking(b, count) {
+    const box = document.getElementById('overviewBooking');
+    if (box.querySelector('.booking-reply')?.value) return; // someone is writing here
+    box.innerHTML = b
+      ? `<div class="row" style="margin-bottom: 16px;"><h3>Booking request</h3><span>1 of ${count}</span></div>${renderBooking(b)}`
+      : '<h3>Booking requests</h3><p class="calm">No open requests</p><p>Guests can ask for the rooms and activities you add.</p>';
   }
 
-  async function resumeAi(conversationId) {
+  async function loadOverviewExtras() {
+    const h = CURRENT_HOTEL;
+    if (!h) return;
+    document.getElementById('overviewChat').href = `/chat/${encodeURIComponent(h.id)}`;
+    document.getElementById('overviewWhatsApp').textContent = h.whatsapp_enabled ? 'On' : 'Not connected yet';
+    const voice = document.getElementById('overviewVoice');
+    const included = h.plan === 'trial' || h.plan === 'premium';
+    voice.checked = included && !!h.voice_reply_enabled;
+    voice.disabled = !included;
+    document.getElementById('overviewVoiceText').textContent = included ? 'For guests who prefer to listen' : 'Not in your plan';
+    const left = trialDaysLeft(h);
+    const notice = document.getElementById('planNotice');
+    notice.hidden = left === null || left > 7;
+    if (!notice.hidden) notice.querySelector('b').textContent = left > 0
+      ? `Your free month ends in ${left} ${left === 1 ? 'day' : 'days'}.`
+      : 'Your free month has ended. Messages still reach you, but the AI no longer answers.';
     try {
-      const res = await api(`/dashboard/conversations/${conversationId}/resume-ai`, {method: 'POST'});
-      if (!res.ok) throw new Error('Failed to resume');
-      loadQueue();
-    } catch (e) { alert('Failed to resume AI: ' + e.message); }
+      const res = await api(`/dashboard/hotels/${h.id}/insights?range=week`);
+      renderBarList('overviewLanguages', ((await res.json()).topLanguages || []).slice(0, 5), LANGUAGE_NAMES);
+    } catch (e) { console.error(e); }
   }
 
-  // Deterministic color per string (guest session id) — same guest always
-  // gets the same color across the queue, guest table, and conversation
-  // page, without needing to store anything server-side.
+  async function setVoiceReplies(box) {
+    try {
+      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}`, { method: 'PATCH', body: JSON.stringify({ voiceReplyEnabled: box.checked }) });
+      if (!res.ok) throw new Error('not saved');
+      CURRENT_HOTEL.voice_reply_enabled = box.checked;
+    } catch {
+      box.checked = !box.checked;
+      alert('That did not save. Please try again.');
+    }
+  }
+
+  // The same guest always gets the same color in the guest list.
   function hashColor(str) {
     let hash = 0;
     for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
-    const hue = Math.abs(hash) % 360;
-    return `hsl(${hue}, 60%, 45%)`;
-  }
-
-  function toggleEdit(id) {
-    document.getElementById(`edit-${id}`).classList.toggle('open');
-  }
-
-  // Find the .msg-item ancestor for a given action button's message id —
-  // used to remove the row immediately rather than waiting on a full re-fetch,
-  // since relying solely on the next loadQueue() made it feel like nothing
-  // happened until a manual refresh.
-  function findMsgItemEl(id) {
-    const checkbox = document.querySelector(`.queue-checkbox[data-id="${id}"]`);
-    if (checkbox) return checkbox.closest('.msg-item');
-    // Fallback: locate via any element referencing this id in its onclick
-    return Array.from(document.querySelectorAll('.msg-item')).find(el =>
-      el.innerHTML.includes(`'${id}'`));
-  }
-
-  async function approveMessage(id, edited = false) {
-    const body = {};
-    if (edited) body.editedText = document.getElementById(`edit-text-${id}`).value;
-    try {
-      const res = await api(`/dashboard/messages/${id}/approve`, {method: 'POST', body: JSON.stringify(body)});
-      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'Approve failed');
-      const el = findMsgItemEl(id);
-      if (el) el.remove();
-      loadQueue(); // reconcile counts/badges in the background
-    } catch (e) { alert('Failed to approve: ' + e.message); }
-  }
-
-  async function dismissMessage(id) {
-    if (!confirm('Dismiss this message?')) return;
-    try {
-      const res = await api(`/dashboard/messages/${id}/dismiss`, {method: 'POST'});
-      if (!res.ok) throw new Error('Dismiss failed');
-      const el = findMsgItemEl(id);
-      if (el) el.remove();
-      loadQueue();
-    } catch (e) { alert('Failed to dismiss: ' + e.message); }
+    return `hsl(${Math.abs(hash) % 360}, 60%, 45%)`;
   }
 
   // ---- Bulk selection ----
@@ -1293,13 +1066,12 @@
   }
 
   async function bulkDismiss() {
-    const ids = Array.from(document.querySelectorAll('.queue-checkbox:checked')).map(cb => cb.dataset.id);
+    const ids = [...document.querySelectorAll('.queue-checkbox:checked')].flatMap(cb => cb.dataset.ids.split(','));
     if (!ids.length) return;
     if (!confirm(`Dismiss ${ids.length} message${ids.length === 1 ? '' : 's'}?`)) return;
     try {
       const res = await api('/dashboard/messages/bulk-dismiss', {method: 'POST', body: JSON.stringify({ids})});
       if (!res.ok) throw new Error('Bulk dismiss failed');
-      ids.forEach(id => { const el = findMsgItemEl(id); if (el) el.remove(); });
       loadQueue();
     } catch (e) { alert('Failed to dismiss selected: ' + e.message); }
   }
@@ -1319,7 +1091,7 @@
           <div class="q">${escapeHtml(e.question)}</div>
           <div class="a">${escapeHtml(e.answer)}</div>
           ${e.keywords && e.keywords.length ? `<div class="kw">${e.keywords.map(k => `<span>${escapeHtml(k)}</span>`).join('')}</div>` : ''}
-          <div class="item-actions"><button class="btn-danger" onclick="deleteKnowledge('${e.id}')">Delete</button></div>
+          <div class="item-actions"><button class="btn warn small" onclick="deleteKnowledge('${e.id}')">Delete</button></div>
         </div>`).join('');
     } catch (e) { console.error(e); }
   }
@@ -1330,7 +1102,7 @@
     const answer = document.getElementById('kbA').value.trim();
     const keywords = document.getElementById('kbKw').value.split(',').map(k => k.trim()).filter(Boolean);
     if (!question || !answer) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = 'Question and answer are both required.';
       return;
     }
@@ -1339,7 +1111,7 @@
         method: 'POST', body: JSON.stringify({question, answer, keywords}),
       });
       if (!res.ok) throw new Error('Save failed');
-      status.className = 'status-line ok';
+      status.className = 'status ok';
       status.textContent = 'Added.';
       document.getElementById('kbQ').value = '';
       document.getElementById('kbA').value = '';
@@ -1347,7 +1119,7 @@
       loadKnowledge();
       setTimeout(() => status.textContent = '', 2000);
     } catch (e) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = e.message;
     }
   }
@@ -1373,7 +1145,7 @@
       list.innerHTML = data.questions.map(q => `
         <div class="kb-item">
           <div class="q">${escapeHtml(q.question)}</div>
-          <div class="item-actions"><button class="btn-danger" onclick="deleteDiscoveryQuestion('${q.id}')">Delete</button></div>
+          <div class="item-actions"><button class="btn warn small" onclick="deleteDiscoveryQuestion('${q.id}')">Delete</button></div>
         </div>`).join('');
     } catch (e) { console.error(e); }
   }
@@ -1382,7 +1154,7 @@
     const status = document.getElementById('dqStatus');
     const question = document.getElementById('dqText').value.trim();
     if (!question) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = 'Enter a question.';
       return;
     }
@@ -1391,13 +1163,13 @@
         method: 'POST', body: JSON.stringify({question}),
       });
       if (!res.ok) throw new Error('Save failed');
-      status.className = 'status-line ok';
+      status.className = 'status ok';
       status.textContent = 'Added.';
       document.getElementById('dqText').value = '';
       loadDiscoveryQuestions();
       setTimeout(() => status.textContent = '', 2000);
     } catch (e) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = e.message;
     }
   }
@@ -1424,11 +1196,11 @@
         <div class="op-item">
           <div class="op-head">
             <span class="name">${escapeHtml(o.name)}</span>
-            ${o.partnered ? '<span class="partner-tag">Partner</span>' : ''}
-            <span style="font-size: 12px; color: var(--text-faint); text-transform: uppercase;">${o.category}</span>
+            ${o.partnered ? '<span class="tag mint">Partner</span>' : ''}
+            <span class="tag">${escapeHtml(INTEREST_NAMES[o.category] || o.category)}</span>
           </div>
-          <div class="meta">${o.price ? '$' + o.price + ' pp' : 'No price set'} · ${o.duration_days || 1} day${o.duration_days === 1 ? '' : 's'}${o.tier ? ' · ' + o.tier + ' tier' : ''}</div>
-          <div class="item-actions"><button class="btn-danger" onclick="deleteOperator('${o.id}')">Delete</button></div>
+          <div class="meta">${o.price ? '$' + Number(o.price) + ' per person' : 'No price set'} · ${o.duration_days || 1} day${(o.duration_days || 1) === 1 ? '' : 's'}${o.tier ? ' · ' + o.tier + ' tier' : ''}</div>
+          <div class="item-actions"><button class="btn warn small" onclick="deleteOperator('${o.id}')">Delete</button></div>
         </div>`).join('');
     } catch (e) { console.error(e); }
   }
@@ -1442,7 +1214,7 @@
     const durationDays = parseInt(document.getElementById('opDays').value) || 1;
     const partnered = document.getElementById('opPartner').checked;
     if (!name) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = 'Operator name is required.';
       return;
     }
@@ -1452,14 +1224,14 @@
         body: JSON.stringify({name, category, tags: [category], price, tier, durationDays, partnered}),
       });
       if (!res.ok) throw new Error('Save failed');
-      status.className = 'status-line ok';
+      status.className = 'status ok';
       status.textContent = 'Added.';
       ['opName', 'opPrice', 'opDays'].forEach(id => document.getElementById(id).value = id === 'opDays' ? '1' : '');
       document.getElementById('opPartner').checked = false;
       loadOperators();
       setTimeout(() => status.textContent = '', 2000);
     } catch (e) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = e.message;
     }
   }
@@ -1499,14 +1271,14 @@
   function renderBarList(containerId, entries, nameMap) {
     const el = document.getElementById(containerId);
     if (!entries.length) {
-      el.innerHTML = '<div class="list-empty" style="padding: 20px;">No data yet.</div>';
+      el.innerHTML = '<p class="muted">Nothing yet.</p>';
       return;
     }
     const max = entries[0][1]; // sorted descending, so first is the max
     el.innerHTML = entries.slice(0, 8).map(([key, count]) => `
       <div class="bar-row">
         <div class="bar-row-head">
-          <span class="name">${nameMap[key] || key}</span>
+          <span class="name">${escapeHtml(nameMap === LANGUAGE_NAMES ? languageName(key) : nameMap[key] || key)}</span>
           <span class="count">${count}</span>
         </div>
         <div class="bar-track"><div class="bar-fill" style="width: ${Math.max(6, (count / max) * 100)}%"></div></div>
@@ -1521,18 +1293,18 @@
     }
     const rows = guests.map(g => `
       <tr>
-        <td class="session-id"><span class="guest-dot" style="background: ${hashColor(g.guestSession)}; display: inline-block; margin-right: 6px;"></span>${g.guestSession.slice(0, 8)}…</td>
-        <td>${g.primaryLanguage ? `<span class="lang-tag">${g.primaryLanguage}</span>` : '—'}</td>
+        <td><span class="guest-dot" style="background: ${hashColor(g.guestSession)};"></span>${escapeHtml(guestName(g.guestSession))}</td>
+        <td>${escapeHtml(languageName(g.primaryLanguage) || '—')}</td>
         <td style="text-transform: capitalize;">${INTEREST_NAMES[g.topInterest] || g.topInterest || '—'}</td>
         <td class="num">${g.messageCount}</td>
         <td class="num">${g.conversationCount}</td>
         <td>${new Date(g.lastSeen).toLocaleDateString([], {month: 'short', day: 'numeric'})}</td>
       </tr>`).join('');
     el.innerHTML = `
-      <table class="guest-table">
+      <div class="table-wrap"><table class="guest-table">
         <thead><tr><th>Guest</th><th>Language</th><th>Top interest</th><th class="num">Messages</th><th class="num">Visits</th><th>Last seen</th></tr></thead>
         <tbody>${rows}</tbody>
-      </table>`;
+      </table></div>`;
   }
 
   // ---- Settings ----
@@ -1540,11 +1312,11 @@
     if (!CURRENT_HOTEL) return;
     const h = CURRENT_HOTEL;
     document.getElementById('setName').value = h.name || '';
-    document.getElementById('setType').value = h.property_type || 'boutique';
-    document.getElementById('setPlan').value = h.plan || 'free';
-    document.getElementById('setPlanNote').textContent = h.requested_plan
-      ? `Upgrade to ${h.requested_plan} requested. It starts once payment is confirmed.` : '';
-    document.getElementById('setVoice').checked = !!h.voice_reply_enabled;
+    // Hotels that signed up earlier have the full label saved instead of the short value.
+    const types = document.getElementById('setType');
+    const type = [...types.options].find(o => o.value === h.property_type || o.text === h.property_type);
+    types.value = type ? type.value : 'other';
+    loadPlan(h);
     const b = h.branding || {};
     document.getElementById('setColor').value = b.primaryColor || '#0a2e4a';
     document.getElementById('setAccent').value = b.accentColor || '#a6f5c0';
@@ -1581,20 +1353,87 @@
     const accent = document.getElementById('setAccent').value;
     const logoUrl = uploadedLogoDataUrl || document.getElementById('setLogo').value.trim();
 
-    // Matches the real widget exactly: header bar stays white, only the small
-    // logo tile is colored (navy/primary background, mint/accent text), and
-    // the "Ready to help" line uses the accent color too.
     document.getElementById('previewTitle').textContent = agentName;
     document.getElementById('previewSubtitle').textContent = `Ready to help · ${name}`;
-    document.getElementById('previewSubtitle').style.color = accent;
-
-    const logoEl = document.getElementById('previewLogo');
+    const paint = (id, color) => { const el = document.getElementById(id); el.style.background = color; el.style.color = inkOn(color); return el; };
+    paint('previewHeader', primary);
+    paint('previewMe', primary);
+    const logoEl = paint('previewLogo', accent);
     if (logoUrl) {
-      logoEl.innerHTML = `<img src="${logoUrl}" alt="logo">`;
+      const img = document.createElement('img');
+      img.src = logoUrl;
+      img.alt = 'logo';
+      logoEl.replaceChildren(img);
     } else {
-      logoEl.innerHTML = agentName.charAt(0).toUpperCase();
-      logoEl.style.background = primary;
-      logoEl.style.color = accent;
+      logoEl.textContent = agentName.charAt(0).toUpperCase();
+    }
+  }
+
+  // White or navy text, whichever reads better on this color.
+  function inkOn(hex) {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.25 ? '#0a2e4a' : '#ffffff';
+  }
+
+  // ---- Plan ----
+  // Days left in the free month, 0 or less when it is over, null when not on it.
+  function trialDaysLeft(h) {
+    if (h.plan !== 'trial' || !h.trial_started_at) return null;
+    return Math.ceil(EaziconPricing.TRIAL_DAYS - (Date.now() - new Date(h.trial_started_at)) / 86400000);
+  }
+
+  function openPlan() {
+    switchTab('settings');
+    document.getElementById('planBox').scrollIntoView({ block: 'start' });
+  }
+
+  function loadPlan(h) {
+    const left = trialDaysLeft(h);
+    const now = left !== null ? (left > 0 ? `Free month, ${left} ${left === 1 ? 'day' : 'days'} left` : 'Your free month has ended')
+      : { standard: 'Active', premium: 'Active, with spoken replies' }[h.plan] || 'Free, up to 150 messages a month';
+    document.getElementById('planText').textContent = h.requested_plan ? `${now} · New plan requested` : now;
+    const picked = h.plan_choice || {};
+    document.getElementById('planRooms').value = picked.rooms || '';
+    document.getElementById('planVoice').checked = h.requested_plan ? h.requested_plan === 'premium' : h.plan === 'premium' || !!picked.voice;
+    document.getElementById('planYearly').checked = !!picked.yearly;
+    document.getElementById('planVoiceText').textContent = `For guests who prefer to listen, $${EaziconPricing.VOICE} a month`;
+    document.getElementById('planStatus').textContent = '';
+    showPlanPrice();
+  }
+
+  function readPlan() {
+    const rooms = Number(document.getElementById('planRooms').value);
+    return {
+      rooms: Number.isInteger(rooms) && rooms >= 1 && rooms <= 5000 ? rooms : null,
+      voice: document.getElementById('planVoice').checked,
+      yearly: document.getElementById('planYearly').checked,
+    };
+  }
+
+  function showPlanPrice() {
+    const choice = readPlan();
+    const price = choice.rooms && EaziconPricing.priceFor(choice);
+    document.getElementById('planPrice').textContent = !choice.rooms ? '' : price === null ? "Let's talk" : `$${price}`;
+    document.getElementById('planPer').textContent = !choice.rooms ? 'Enter your rooms to see the price' : price === null ? '' : choice.yearly ? 'per year' : 'per month';
+  }
+
+  // There is no online payment yet: this tells the Eazicon owner, who starts
+  // the plan once it is paid (npm run set-plan).
+  async function requestPlan() {
+    const status = document.getElementById('planStatus');
+    const planChoice = readPlan();
+    status.className = 'status err';
+    if (!planChoice.rooms) { status.textContent = 'Enter how many rooms you have.'; return; }
+    try {
+      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}`, { method: 'PATCH', body: JSON.stringify({ plan: planChoice.voice ? 'premium' : 'standard', planChoice }) });
+      if (!res.ok) throw new Error();
+      CURRENT_HOTEL.requested_plan = (await res.json()).requestedPlan;
+      CURRENT_HOTEL.plan_choice = planChoice;
+      loadPlan(CURRENT_HOTEL);
+      status.className = 'status ok';
+      status.textContent = 'Saved. We will contact you about payment, and your plan starts after that.';
+    } catch {
+      status.textContent = 'That did not save. Please try again.';
     }
   }
 
@@ -1628,12 +1467,12 @@
     const url = document.getElementById('setWebsite').value.trim();
     const status = document.getElementById('fetchColorStatus');
     if (!url) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = 'Enter your website URL first.';
       return;
     }
-    status.className = 'status-line';
-    status.style.color = 'var(--text-dim)';
+    status.className = 'status';
+    status.style.color = '';
     status.textContent = 'Checking...';
     try {
       const res = await api(`/dashboard/fetch-brand-color?url=${encodeURIComponent(url)}`);
@@ -1641,14 +1480,14 @@
       if (data.color) {
         document.getElementById('setColor').value = data.color;
         updatePreview();
-        status.className = 'status-line ok';
+        status.className = 'status ok';
         status.textContent = `Found ${data.color}, applied above. Feel free to adjust it.`;
       } else {
-        status.className = 'status-line err';
+        status.className = 'status err';
         status.textContent = "Couldn't detect a color automatically. Please set one manually.";
       }
     } catch (e) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = "Couldn't reach that site. Please set a color manually.";
     }
   }
@@ -1658,8 +1497,6 @@
     const body = {
       name: document.getElementById('setName').value.trim(),
       propertyType: document.getElementById('setType').value,
-      plan: document.getElementById('setPlan').value,
-      voiceReplyEnabled: document.getElementById('setVoice').checked,
       branding: {
         primaryColor: document.getElementById('setColor').value,
         accentColor: document.getElementById('setAccent').value,
@@ -1672,20 +1509,17 @@
     try {
       const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}`, {method: 'PATCH', body: JSON.stringify(body)});
       if (!res.ok) throw new Error('Save failed');
-      const saved = await res.json();
       // Refresh cached hotel record
       const hres = await api('/dashboard/hotels');
       const hd = await hres.json();
       HOTELS = hd.hotels;
       CURRENT_HOTEL = HOTELS.find(h => h.id === CURRENT_HOTEL_ID);
-      status.className = 'status-line ok';
+      status.className = 'status ok';
       status.textContent = 'Saved.';
-      document.getElementById('setPlan').value = saved.plan;
-      document.getElementById('setPlanNote').textContent = CURRENT_HOTEL.requested_plan
-        ? `Upgrade to ${CURRENT_HOTEL.requested_plan} requested. It starts once payment is confirmed.` : '';
+      renderHotelSelector();
       setTimeout(() => status.textContent = '', 2000);
     } catch (e) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = e.message;
     }
   }
@@ -1714,11 +1548,11 @@
       document.getElementById('waAccessToken').value = '';
       document.getElementById('waAppSecret').value = '';
       if (CURRENT_HOTEL.has_whatsapp_app_secret) document.getElementById('waAppSecret').placeholder = 'Saved. Leave blank to keep it.';
-      status.className = 'status-line ok';
+      status.className = 'status ok';
       status.textContent = 'Saved.';
       setTimeout(() => status.textContent = '', 2000);
     } catch (e) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = e.message;
     }
   }
@@ -1729,18 +1563,18 @@
     if (!confirm(`Permanently delete ALL conversations and guest data for "${CURRENT_HOTEL.name}"? This cannot be undone.`)) return;
     if (!confirm('Are you sure? This will erase every test conversation you have sent so far.')) return;
     const status = document.getElementById('clearDataStatus');
-    status.className = 'status-line';
-    status.style.color = 'var(--text-dim)';
+    status.className = 'status';
+    status.style.color = '';
     status.textContent = 'Clearing...';
     try {
       const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/clear-data`, {method: 'POST'});
       if (!res.ok) throw new Error('Clear failed');
-      status.className = 'status-line ok';
+      status.className = 'status ok';
       status.textContent = 'Cleared. You can start testing fresh.';
       loadQueue();
       setTimeout(() => status.textContent = '', 4000);
     } catch (e) {
-      status.className = 'status-line err';
+      status.className = 'status err';
       status.textContent = 'Failed to clear data: ' + e.message;
     }
   }
@@ -1761,14 +1595,8 @@
   }
 
   // ---- Init ----
-  if (TOKEN) {
-    bootApp();
-  } else {
-    document.getElementById('loginScreen').classList.add('show');
-  }
-
-  // Enter key on login form
-  document.getElementById('loginPassword').addEventListener('keydown', (e) => { if (e.key === 'Enter') handleLogin(); });
+  if (TOKEN) bootApp();
+  else window.location.href = '/signin';
 </script>
 
 </body>

@@ -59,9 +59,14 @@ account id to read them under Website messages in the dashboard.
 
 ## Plans
 
+Prices live in `public/pricing.js`, which every page and the server read. The
+price follows the number of rooms. New hotels get a free month (`trial`).
+
 Hotels can't put themselves on a paid plan. Choosing one records a request.
-Run `npm run set-plan` to list requests, and
-`npm run set-plan -- <hotelId> premium` to activate one after payment.
+Run `npm run set-plan` to list requests with their rooms and price, and
+`npm run set-plan -- <hotelId> standard` to activate one after payment, or
+`premium` when it includes spoken replies. `free` is only for hotels that signed
+up while there was a free plan.
 
 ## Tests
 

@@ -2,202 +2,125 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Concierge</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#e7f2f7">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
 <style>
+  /* The hotel's own two colors. "On" is the text that reads best on each. */
   :root {
-    --bg: #ffffff;
-    --bg-raised: #f2f6f8;
-    --border: rgba(10,46,74,0.08);
-    --text: #0a2e4a;
-    --text-dim: rgba(10,46,74,0.65);
-    --text-faint: rgba(10,46,74,0.42);
-    --navy: #0a2e4a;
-    --teal: #19748a;
-    --mint: #a6f5c0;
-    --mint-deep: #5fc48a;
-    --danger: #b0392f;
+    --main: #0a2e4a; --on-main: #ffffff;
+    --accent: #e4f56b; --on-accent: #0a2e4a;
+    --page: #e7f2f7; --card: #ffffff; --text: #0a2e4a; --muted: #3f5b70; --line: #dbe8ee; --focus: #19748a; --danger: #b0392f;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { height: 100%; font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: var(--text); background: var(--bg); }
-  body { display: flex; flex-direction: column; overflow: hidden; }
+  html { -webkit-tap-highlight-color: transparent; -webkit-text-size-adjust: 100%; color-scheme: light; }
+  html, body { height: 100%; }
+  body { font-family: 'Onest', system-ui, sans-serif; font-size: 16px; color: var(--text); background: var(--page); display: flex; flex-direction: column; overflow: hidden; padding: 10px 10px max(8px, env(safe-area-inset-bottom)); }
+  button { font: inherit; color: inherit; border: 0; background: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; transition: transform .12s ease-out, background-color .16s ease-out; }
+  button:active { transform: scale(.97); }
+  :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
 
-  header {
-    padding: 14px 16px; border-bottom: 1px solid var(--border);
-    display: flex; align-items: center; gap: 10px; flex-shrink: 0;
-  }
-  header .logo {
-    width: 32px; height: 32px; border-radius: 8px; background: var(--navy);
-    display: flex; align-items: center; justify-content: center; overflow: hidden;
-    flex-shrink: 0;
-  }
-  header .logo img { width: 100%; height: 100%; object-fit: cover; }
-  header .logo-fallback { color: var(--mint); font-weight: 700; font-size: 14px; }
-  header .hotel-info { flex: 1; min-width: 0; }
-  header .hotel-name { font-size: 14.5px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  header .hotel-status { font-size: 11.5px; color: var(--mint-deep); display: flex; align-items: center; gap: 4px; }
-  header .hotel-status::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--mint-deep); }
+  header { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 28px; background: var(--main); color: var(--on-main); flex-shrink: 0; }
+  .logo { width: 42px; height: 42px; border-radius: 21px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; overflow: hidden; flex-shrink: 0; font-weight: 700; font-size: 18px; }
+  .logo img { width: 100%; height: 100%; object-fit: cover; }
+  .hotel-info { flex: 1; min-width: 0; }
+  .hotel-name { font-size: 17px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hotel-status { font-size: 14px; opacity: .85; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .human-link { flex-shrink: 0; min-height: 44px; padding: 0 16px; border-radius: 22px; font-size: 15px; font-weight: 500; background: color-mix(in srgb, var(--on-main) 16%, transparent); }
 
-  .messages {
-    flex: 1; overflow-y: auto; padding: 16px;
-    display: flex; flex-direction: column; gap: 8px;
-  }
-  .msg { max-width: 85%; animation: msgIn 0.3s ease; }
+  .messages { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 18px 4px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 86%; animation: in .22s ease-out; }
   .msg.guest { align-self: flex-end; }
   .msg.agent { align-self: flex-start; }
-  .msg-bubble { font-size: 14px; padding: 10px 14px; border-radius: 14px; line-height: 1.45; word-wrap: break-word; }
-  .msg.guest .msg-bubble { background: var(--navy); color: #fff; border-bottom-right-radius: 4px; }
-  .msg.agent .msg-bubble { background: var(--bg-raised); color: var(--text); border-bottom-left-radius: 4px; }
-  .msg-tier {
-    font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 5px;
-    margin-bottom: 3px; letter-spacing: 0.02em; text-transform: uppercase; display: inline-block;
-  }
-  .msg-time { font-size: 10px; color: var(--text-faint); margin-top: 2px; padding: 0 4px; }
+  .msg:has(.itinerary-card) { width: 100%; max-width: 100%; }
+  .msg-bubble { font-size: 16px; padding: 12px 17px; border-radius: 22px; line-height: 1.4; overflow-wrap: anywhere; }
+  .msg.guest .msg-bubble { background: var(--main); color: var(--on-main); border-bottom-right-radius: 8px; }
+  .msg.agent .msg-bubble { background: var(--card); border-bottom-left-radius: 8px; }
+  .msg-time { font-size: 13px; color: var(--muted); margin-top: 4px; padding: 0 8px; }
   .msg.guest .msg-time { text-align: right; }
-  .msg.agent .msg-time { text-align: left; }
-  .system-status {
-    text-align: center; font-size: 12px; color: var(--text-faint); font-style: italic;
-    padding: 8px 0; animation: msgIn 0.3s ease;
-  }
+  .system-status { text-align: center; font-size: 15px; color: var(--muted); padding: 8px 0; animation: in .22s ease-out; }
 
-  /* ---- In-chat itinerary picker ---- */
-  .itinerary-card {
-    background: var(--bg-raised); border-radius: 14px; padding: 14px;
-    max-width: 92%; align-self: flex-start; margin-top: 2px;
-  }
-  .itinerary-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
-  .itinerary-chip {
-    border: 1px solid rgba(10,46,74,0.15); background: #fff; color: var(--text-dim);
-    border-radius: 100px; padding: 7px 13px; font-size: 12.5px; cursor: pointer;
-    font-family: inherit; transition: all 0.2s ease; display: inline-flex; align-items: center; gap: 5px;
-  }
-  .itinerary-chip:hover { border-color: var(--teal); color: var(--navy); }
-  .itinerary-chip.on { background: var(--navy); border-color: var(--navy); color: #fff; }
-  .itinerary-build-btn {
-    width: 100%; margin-top: 8px; padding: 9px; background: var(--navy); color: #fff;
-    border: none; border-radius: 10px; font-size: 13px; font-weight: 600;
-    font-family: inherit; cursor: pointer; transition: background 0.2s ease;
-  }
-  .itinerary-build-btn:hover { background: var(--teal); }
-  .itinerary-build-btn:disabled { background: var(--text-faint); cursor: not-allowed; }
-  .itinerary-plan { margin-top: 4px; }
-  .itinerary-stop {
-    display: flex; gap: 10px; padding: 8px 0; border-bottom: 1px solid rgba(10,46,74,0.08);
-  }
-  .itinerary-stop:last-child { border-bottom: none; }
-  .itinerary-stop-time { font-size: 11.5px; color: var(--text-faint); min-width: 40px; padding-top: 1px; }
+  /* ---- Choosing activities, the plan and the booking form ---- */
+  .itinerary-card { background: var(--card); border-radius: 26px; padding: 16px; }
+  .itinerary-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .itinerary-chip { min-height: 44px; padding: 0 15px; border-radius: 22px; background: var(--page); font-size: 15px; font-weight: 500; }
+  .itinerary-chip.on { background: var(--main); color: var(--on-main); }
+  .itinerary-build-btn { width: 100%; min-height: 50px; margin-top: 14px; padding: 8px 18px; border-radius: 25px; background: var(--accent); color: var(--on-accent); font-weight: 600; }
+  .itinerary-build-btn:disabled { background: var(--page); color: var(--muted); cursor: default; }
+  .itinerary-stop { display: flex; gap: 10px; align-items: center; padding: 12px 0; border-top: 1px solid var(--line); }
+  .itinerary-stop:first-child { border-top: 0; padding-top: 2px; }
+  .itinerary-stop:last-child { padding-bottom: 2px; }
+  .itinerary-stop-time { font-size: 14px; color: var(--muted); }
   .itinerary-stop-time:empty { display: none; }
-  .itinerary-stop-name { font-size: 13px; font-weight: 500; color: var(--text); }
-  .itinerary-stop-meta { font-size: 11.5px; color: var(--text-dim); margin-top: 1px; }
-  .itinerary-partner-tag {
-    display: inline-block; background: var(--mint); color: var(--navy); font-size: 9.5px;
-    font-weight: 700; text-transform: uppercase; padding: 1px 6px; border-radius: 4px; margin-left: 5px;
-  }
-  .book-btn {
-    margin-left: auto; align-self: center; flex-shrink: 0; min-height: 36px; padding: 6px 14px;
-    border: 1px solid var(--navy); border-radius: 100px; background: #fff; color: var(--navy);
-    font: 600 12.5px inherit; font-family: inherit; cursor: pointer;
-  }
-  .book-btn:hover { background: var(--navy); color: #fff; }
-  .booking-form { width: 300px; max-width: 100%; display: grid; gap: 10px; }
-  .booking-form label { display: grid; gap: 4px; font-size: 12px; font-weight: 500; color: var(--text-dim); }
-  .booking-form input, .booking-form select {
-    width: 100%; min-width: 0; min-height: 42px; padding: 8px 10px; border: 1px solid rgba(10,46,74,0.2);
-    border-radius: 10px; background: #fff; color: var(--text); font: 16px inherit; font-family: inherit;
-  }
-  .booking-form input:focus, .booking-form select:focus { outline: 2px solid var(--teal); outline-offset: 1px; }
-  .booking-form [aria-invalid="true"] { border-color: #b0392f; }
-  .booking-two { display: grid; grid-template-columns: minmax(0,1.5fr) minmax(0,1fr); gap: 10px; }
-  .booking-even { grid-template-columns: repeat(2, minmax(0,1fr)); }
-  .booking-note:empty { display: none; }
-  .booking-total { font-size: 13.5px; font-weight: 600; color: var(--text); }
-  .booking-note { font-size: 12px; color: var(--text-dim); line-height: 1.45; }
-  .booking-error { font-size: 12.5px; color: #b0392f; }
-  .booking-error:empty, .booking-total:empty { display: none; }
-  .itinerary-empty { font-size: 13px; color: var(--text-faint); font-style: italic; padding: 8px 0; }
+  .itinerary-stop-name { font-weight: 600; line-height: 1.3; }
+  .itinerary-stop-meta { font-size: 14px; color: var(--muted); margin-top: 2px; }
+  .itinerary-partner-tag { display: inline-block; background: var(--accent); color: var(--on-accent); font-size: 13px; font-weight: 500; padding: 1px 9px; border-radius: 10px; margin-left: 6px; }
+  .book-btn { margin-left: auto; flex-shrink: 0; min-height: 44px; padding: 6px 18px; border-radius: 22px; background: var(--main); color: var(--on-main); font-size: 15px; font-weight: 600; }
+  .booking-form { display: grid; gap: 12px; }
+  .booking-form label { display: grid; gap: 5px; font-size: 15px; font-weight: 500; }
+  .booking-form input, .booking-form select { width: 100%; min-width: 0; min-height: 48px; padding: 8px 15px; border: 1.5px solid transparent; border-radius: 18px; background: var(--page); color: var(--text); font: inherit; font-size: 16px; }
+  .booking-form input:focus, .booking-form select:focus { outline: none; border-color: var(--focus); background: var(--card); }
+  .booking-form [aria-invalid="true"] { border-color: var(--danger); }
+  .booking-form .itinerary-build-btn { margin-top: 0; }
+  .booking-two { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 10px; }
+  .booking-even { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .booking-total { font-size: 20px; font-weight: 600; letter-spacing: -.02em; }
+  .booking-note { font-size: 14px; color: var(--muted); line-height: 1.45; }
+  .booking-error { font-size: 15px; color: var(--danger); }
+  .booking-error:empty, .booking-total:empty, .booking-note:empty { display: none; }
+  .itinerary-empty { color: var(--muted); }
 
-  .typing {
-    display: flex; gap: 4px; padding: 12px 14px; background: var(--bg-raised);
-    border-radius: 14px; border-bottom-left-radius: 4px; align-self: flex-start; width: fit-content;
-  }
-  .typing span {
-    width: 6px; height: 6px; border-radius: 50%; background: var(--text-faint);
-    animation: typingDot 1.2s infinite;
-  }
-  .typing span:nth-child(2) { animation-delay: 0.15s; }
-  .typing span:nth-child(3) { animation-delay: 0.3s; }
-  @keyframes typingDot { 0%, 60%, 100% { opacity: 0.3; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-3px); } }
-  @keyframes msgIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+  .typing { display: flex; gap: 5px; padding: 17px 18px; background: var(--card); border-radius: 22px 22px 22px 8px; align-self: flex-start; }
+  .typing span { width: 7px; height: 7px; border-radius: 50%; background: var(--text); animation: dot 1.1s infinite; }
+  .typing span:nth-child(2) { animation-delay: .15s; }
+  .typing span:nth-child(3) { animation-delay: .3s; }
+  @keyframes dot { 0%, 60%, 100% { opacity: .3; transform: none; } 30% { opacity: 1; transform: translateY(-4px); } }
+  @keyframes in { from { opacity: 0; transform: translateY(6px); } }
 
-  .input-row {
-    display: flex; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--border);
-    background: var(--bg); flex-shrink: 0;
-  }
-  .input-row input {
-    flex: 1; border: 1px solid var(--border); border-radius: 22px;
-    padding: 10px 16px; font-size: 14px; font-family: inherit; color: var(--text);
-    background: var(--bg-raised); outline: none;
-    transition: border-color 0.2s ease;
-  }
-  .input-row input:focus { border-color: var(--teal); background: var(--bg); }
-  .input-row input::placeholder { color: var(--text-faint); }
-  .send-btn {
-    width: 42px; height: 42px; border-radius: 50%; background: var(--navy);
-    color: #fff; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center;
-    transition: background 0.2s ease; flex-shrink: 0;
-  }
-  .send-btn:hover { background: var(--teal); }
-  .send-btn:disabled { background: var(--text-faint); cursor: not-allowed; }
-  .send-btn svg { width: 18px; height: 18px; stroke: #fff; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+  .input-row { display: flex; gap: 8px; flex-shrink: 0; }
+  .input-row input { flex: 1; min-width: 0; min-height: 52px; padding: 10px 20px; border: 1.5px solid transparent; border-radius: 26px; background: var(--card); color: var(--text); font: inherit; font-size: 16px; }
+  .input-row input:focus { outline: none; border-color: var(--focus); }
+  .input-row input::placeholder { color: #587286; opacity: 1; }
+  .send-btn { width: 52px; height: 52px; border-radius: 26px; background: var(--accent); color: var(--on-accent); display: grid; place-items: center; flex-shrink: 0; }
+  .send-btn:disabled { opacity: .5; cursor: default; }
+  .send-btn svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 2.400; fill: none; stroke-linecap: round; stroke-linejoin: round; }
 
-  .human-link-row { text-align: center; padding: 6px 0 0; flex-shrink: 0; }
-  .human-link {
-    background: none; border: none; font-family: inherit; font-size: 11.5px;
-    color: var(--text-faint); cursor: pointer; padding: 4px 8px; text-decoration: underline;
-    text-underline-offset: 2px; transition: color 0.2s ease;
-  }
-  .human-link:hover { color: var(--teal); }
-
-  .powered {
-    text-align: center; padding: 6px; font-size: 10px; color: var(--text-faint);
-    flex-shrink: 0; background: var(--bg); border-top: 1px solid var(--border);
-  }
+  .powered { text-align: center; padding-top: 8px; font-size: 13px; color: var(--muted); flex-shrink: 0; }
   .powered a { color: inherit; text-decoration: none; }
-  .powered a:hover { text-decoration: underline; }
+  @media (hover: hover) and (pointer: fine) { .itinerary-chip:not(.on):hover { background: #d5e8f0; } .powered a:hover { text-decoration: underline; } }
+  @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 </style>
 </head>
 <body>
 
 <header>
-  <div class="logo" id="brandLogo"><span class="logo-fallback" id="brandInitial">·</span></div>
+  <div class="logo" id="brandLogo"><span id="brandInitial">·</span></div>
   <div class="hotel-info">
     <div class="hotel-name" id="agentTitle">Concierge</div>
     <div class="hotel-status" id="hotelSubtitle">Ready to help</div>
   </div>
+  <button class="human-link" onclick="requestHuman()" aria-label="Talk to a real person">Reception</button>
 </header>
 
 <div class="messages" id="messages"></div>
 
-<div class="human-link-row">
-  <button class="human-link" onclick="requestHuman()">Prefer to talk to a real person?</button>
-</div>
 <div class="input-row">
-  <input type="text" id="input" placeholder="Type in any language..." autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" autofocus>
+  <input type="text" id="input" aria-label="Your message" enterkeyhint="send" placeholder="Type in any language" autocomplete="off" autocorrect="on" autocapitalize="sentences" spellcheck="true" autofocus>
   <button class="send-btn" id="sendBtn" aria-label="Send">
     <svg viewBox="0 0 24 24"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
   </button>
 </div>
 
-<div class="powered">Powered by <a href="https://eazicon.onrender.com" target="_blank">Eazicon</a></div>
+<div class="powered">Powered by <a href="/" target="_blank" rel="noopener">Eazicon</a></div>
 
 <script>
   // ---- Bootstrap: parse hotelId from URL, load branding, restore session ----
   const params = new URLSearchParams(location.search);
   const hotelId = params.get('hotelId');
   if (!hotelId) {
-    document.body.innerHTML = '<p style="padding:24px;text-align:center;color:#b0392f;font-family:sans-serif;">Missing hotelId. Check your embed snippet.</p>';
+    document.body.innerHTML = '<p style="padding:24px;text-align:center;margin:auto;">Missing hotelId. Check your embed snippet.</p>';
     throw new Error('missing hotelId');
   }
 
@@ -218,6 +141,15 @@
   // counted here since it's client-only and never saved to the database.
   let renderedMessageCount = 0;
 
+  // Uses the hotel's color, with white or navy text on it, whichever reads better.
+  function setColor(name, hex) {
+    if (!/^#[0-9a-f]{6}$/i.test(hex || '')) return;
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+    const light = 0.2126 * r + 0.7152 * g + 0.0722 * b > 0.25;
+    document.documentElement.style.setProperty(`--${name}`, hex);
+    document.documentElement.style.setProperty(`--on-${name}`, light ? '#0a2e4a' : '#ffffff');
+  }
+
   // ---- Bootstrap: load branding for styling, then either replay the guest's
   // actual conversation history (if this session already has one) or show
   // the fresh greeting. Previously this always showed the greeting and never
@@ -237,15 +169,13 @@
     document.title = agentName;
     document.getElementById('brandInitial').textContent = agentName.charAt(0).toUpperCase();
     if (brand.logoUrl) {
-      document.getElementById('brandLogo').innerHTML = `<img src="${brand.logoUrl}" alt="${hotelName} logo">`;
+      const img = document.createElement('img');
+      img.src = brand.logoUrl;
+      img.alt = `${hotelName} logo`;
+      document.getElementById('brandLogo').replaceChildren(img);
     }
-    if (brand.primaryColor) {
-      document.documentElement.style.setProperty('--navy', brand.primaryColor);
-    }
-    if (brand.accentColor) {
-      document.documentElement.style.setProperty('--mint', brand.accentColor);
-      document.documentElement.style.setProperty('--mint-deep', brand.accentColor);
-    }
+    setColor('main', brand.primaryColor);
+    setColor('accent', brand.accentColor);
 
     // Only bother checking for history if we actually have a saved session —
     // a brand-new visitor has never had one, so skip the request entirely.
@@ -454,21 +384,21 @@
   // the piece that was previously missing — the backend endpoint existed
   // but nothing in conversation ever surfaced it to a guest. ----
   const ITINERARY_OPTIONS = [
-    { id: 'snorkel', label: 'Snorkeling', icon: '🤿' },
-    { id: 'diving', label: 'Scuba diving', icon: '🐠' },
-    { id: 'safari', label: 'Safari', icon: '🦁' },
-    { id: 'wildlife', label: 'Wildlife & nature', icon: '🐒' },
-    { id: 'spice_tour', label: 'Spice tour', icon: '🌿' },
-    { id: 'culture', label: 'Culture & heritage', icon: '🏛️' },
-    { id: 'food', label: 'Local food', icon: '🍽️' },
-    { id: 'spa', label: 'Spa & relax', icon: '💆' },
-    { id: 'nightlife', label: 'Nightlife', icon: '🌙' },
-    { id: 'boat_cruise', label: 'Sunset cruise', icon: '⛵' },
-    { id: 'water_sports', label: 'Water sports', icon: '🏄' },
-    { id: 'fishing', label: 'Deep sea fishing', icon: '🎣' },
-    { id: 'shopping', label: 'Shopping & markets', icon: '🛍️' },
-    { id: 'adventure', label: 'Adventure & hiking', icon: '🧗' },
-    { id: 'family', label: 'Family friendly', icon: '👨‍👩‍👧' },
+    { id: 'snorkel', label: 'Snorkeling' },
+    { id: 'diving', label: 'Scuba diving' },
+    { id: 'safari', label: 'Safari' },
+    { id: 'wildlife', label: 'Wildlife & nature' },
+    { id: 'spice_tour', label: 'Spice tour' },
+    { id: 'culture', label: 'Culture & heritage' },
+    { id: 'food', label: 'Local food' },
+    { id: 'spa', label: 'Spa & relax' },
+    { id: 'nightlife', label: 'Nightlife' },
+    { id: 'boat_cruise', label: 'Sunset cruise' },
+    { id: 'water_sports', label: 'Water sports' },
+    { id: 'fishing', label: 'Deep sea fishing' },
+    { id: 'shopping', label: 'Shopping & markets' },
+    { id: 'adventure', label: 'Adventure & hiking' },
+    { id: 'family', label: 'Family friendly' },
   ];
 
   function addItineraryPicker() {
@@ -478,7 +408,7 @@
     card.innerHTML = `
       <div class="itinerary-card">
         <div class="itinerary-chips">
-          ${ITINERARY_OPTIONS.map(o => `<button class="itinerary-chip" data-id="${o.id}">${o.icon} ${o.label}</button>`).join('')}
+          ${ITINERARY_OPTIONS.map(o => `<button class="itinerary-chip" data-id="${o.id}">${o.label}</button>`).join('')}
         </div>
         <button class="itinerary-build-btn" disabled>Choose at least one interest</button>
       </div>`;
