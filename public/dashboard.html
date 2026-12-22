@@ -14,31 +14,33 @@
   .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
   /* ---- Top bar ---- */
-  .app-top { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: 12px 20px; padding: 18px 0 26px; }
+  .app-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 14px 20px; padding: 18px 0 26px; }
   .app-left { display: flex; align-items: center; gap: 14px; min-width: 0; }
   .app-right { display: flex; justify-content: flex-end; gap: 8px; }
-  .hotel-selector { min-width: 0; max-width: 220px; min-height: 44px; padding: 8px 40px 8px 16px; border-radius: 22px; background-color: transparent; border-color: #b9ced9; font-size: 15px; font-weight: 500; }
-  .tabs { display: flex; gap: 2px; padding: 4px; border-radius: 28px; background: var(--card); overflow-x: auto; scrollbar-width: none; max-width: 100%; }
+  .hotel-selector { width: auto; min-width: 0; max-width: 320px; min-height: 44px; padding: 8px 40px 8px 16px; border-radius: 22px; background-color: transparent; border-color: #b9ced9; font-size: 15px; font-weight: 500; }
+  .tabs { display: flex; gap: 2px; padding: 4px; border-radius: 28px; background: var(--card); overflow-x: auto; scrollbar-width: none; grid-area: 2 / 1 / 3 / -1; }
   .tabs::-webkit-scrollbar { display: none; }
-  .tab-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; padding: 0 15px; border-radius: 23px; font-size: 15px; font-weight: 500; white-space: nowrap; flex: none; transition: background-color .16s ease-out, color .16s ease-out; }
+  .tab-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 15px; border-radius: 23px; font-size: 15px; font-weight: 500; white-space: nowrap; flex: 1 0 auto; transition: background-color .16s ease-out, color .16s ease-out; }
   .tab-btn.active { background: var(--navy); color: #fff; }
   .badge { display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 11px; background: var(--citrus); color: var(--navy); font-size: 13px; font-weight: 600; text-align: center; }
   .app-right .btn, .btn.small { white-space: nowrap; flex: none; }
-  .app-right .tab-btn { background: var(--card); padding: 0 18px; }
+  .app-right .btn .icon { display: none; }
+  .app-right .tab-btn { background: var(--card); padding: 0 18px; flex: none; }
   .app-right .tab-btn.active { background: var(--navy); }
-  @media (max-width: 1560px) {
-    .app-top { grid-template-columns: minmax(0, 1fr) auto; }
-    .tabs { grid-row: 2; grid-column: 1 / -1; justify-self: start; }
-  }
   @media (max-width: 700px) {
     .app { padding-bottom: 32px; }
     .app-top { padding: 12px 0 20px; }
     .brand span { display: none; }
     .brand img { top: 0; }
-    .tabs { margin: 0 -16px; padding: 4px 16px; border-radius: 0; background: transparent; max-width: calc(100% + 32px); gap: 6px; }
+    .app-left { gap: 10px; }
+    .app-right { gap: 6px; }
+    .app-top { column-gap: 10px; }
+    .tabs { margin: 0 -16px; padding: 4px 16px; border-radius: 0; background: transparent; gap: 6px; }
     .tabs .tab-btn:not(.active) { background: var(--card); }
-    .app-right .tab-btn span { display: none; }
-    .app-right .tab-btn { padding: 0 13px; }
+    .two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 10px; }
+    .app-right span { display: none; }
+    .app-right .tab-btn, .app-right .btn { padding: 0 12px; }
+    .app-right .btn .icon { display: block; }
   }
 
   .tab-panel { display: none; }
@@ -54,26 +56,33 @@
   @media (min-width: 1000px) {
     .split.active { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 0 16px; align-items: start; }
     .split > .panel-head { grid-column: 1 / -1; }
+    .split > .box { position: sticky; top: 16px; }
   }
   .split > .panel-head ~ .panel-head { margin-top: 40px; }
   .box { background: var(--card); border-radius: 30px; padding: clamp(20px, 2vw, 28px); min-width: 0; margin-bottom: 16px; }
   .box > h3 { margin-bottom: 18px; }
   .list-empty { padding: 36px 24px; text-align: center; color: var(--muted); background: var(--card); border-radius: 30px; }
   .box .list-empty { padding: 20px 0; text-align: left; }
-  .kb-item, .op-item { background: var(--card); border-radius: 26px; padding: 20px 22px; margin-bottom: 10px; }
-  .kb-item .q, .op-item .name { font-size: 18px; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
-  .kb-item .a, .op-item .meta { color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .kb-item { background: var(--card); border-radius: 30px; padding: clamp(18px, 1.8vw, 24px) clamp(20px, 2vw, 28px); margin-bottom: 12px; }
+  .kb-item .q { font-size: 18px; font-weight: 600; letter-spacing: -.02em; overflow-wrap: anywhere; }
+  .kb-item .a { color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
   .kw { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
   .kw span, .tag { display: inline-block; padding: 3px 12px; border-radius: 14px; background: var(--page); font-size: 14px; font-weight: 500; }
   .tag.mint { background: var(--mint); }
   .op-head { display: flex; gap: 8px 10px; align-items: center; flex-wrap: wrap; }
+  .saved { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px 20px; align-items: center; }
+  .saved-actions, .form-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .saved-actions .btn { min-width: 84px; }
+  .saved.editing, .box.editing { box-shadow: inset 0 0 0 2px var(--teal); }
+  @media (max-width: 700px) { .saved { grid-template-columns: minmax(0, 1fr); } }
   .item-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
 
   /* ---- Overview ---- */
   .hello { display: flex; justify-content: space-between; align-items: end; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
   .over { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr) minmax(0, 1fr); gap: 16px; }
   .over > .box { margin: 0; display: flex; flex-direction: column; }
-  .over > .box > h3 { font-size: 18px; }
+  .over > .box > h3, .over > .box > .row { display: flex; align-items: center; min-height: 44px; margin-bottom: 14px; }
+  .over > .box h3 { font-size: 18px; }
   .over .dark { background: var(--navy); color: #fff; }
   .over .mint { background: var(--mint); }
   @media (max-width: 1180px) { .over { grid-template-columns: repeat(2, minmax(0, 1fr)); } .over .waiting { grid-column: 1 / -1; order: -1; } }
@@ -85,18 +94,19 @@
   .gauge div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
   .gauge strong { font-size: 46px; font-weight: 600; letter-spacing: -.05em; line-height: 1; }
   .gauge span { font-size: 15px; color: #bcd0dc; margin-top: 6px; }
-  .line-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0 4px; border-top: 1px solid #2b4c66; font-size: 16px; text-align: left; }
+  .line-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0; border-top: 1px solid #2b4c66; font-size: 16px; text-align: left; }
   .line-btn b { font-size: 18px; font-weight: 600; }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
-  .waiting .row h3 { font-size: 18px; }
-  .ask { display: grid; grid-template-columns: 46px minmax(0, 1fr) 20px; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 14px 6px; border-top: 1px solid var(--line); }
+  .ask { display: grid; grid-template-columns: 46px minmax(0, 1fr) 20px; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 14px 0; border-top: 1px solid var(--line); }
   .ask b { display: block; font-weight: 600; font-size: 17px; letter-spacing: -.015em; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .ask small, .conv small { font-size: 14px; color: var(--muted); }
   .round { width: 46px; height: 46px; border-radius: 23px; display: grid; place-items: center; flex: none; background: var(--mint); color: var(--navy); }
   .round.urgent { background: var(--danger); color: #fff; }
   .round.human_requested { background: var(--navy); color: #fff; }
   .round.auto, .round.itinerary, .round.booking { background: var(--citrus); }
-  .over .kb-item { background: transparent; padding: 0; margin: 0; }
+  .over .kb-item { background: transparent; padding: 0; margin: 0; flex: 1; display: flex; flex-direction: column; }
+  .over .booking-reply { margin-top: auto; }
+  .over .a:has(+ .booking-reply) { margin-bottom: 16px; }
   .over .kb-item .q { font-size: 26px; letter-spacing: -.035em; line-height: 1.15; margin-bottom: 8px; }
   .mint .a { color: var(--navy) !important; }
   .mint .booking-status { display: none; }
@@ -120,7 +130,7 @@
   .bar-fill { height: 100%; background: var(--teal); border-radius: 5px; }
 
   /* ---- Inbox ---- */
-  .inbox { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 16px; height: calc(100svh - 150px); min-height: 520px; }
+  .inbox { display: grid; grid-template-columns: minmax(0, 420px) minmax(0, 1fr); gap: 16px; height: calc(100svh - 188px); min-height: 520px; }
   .inbox-list { display: flex; flex-direction: column; margin: 0; min-height: 0; padding: 24px 16px 16px; }
   .inbox-list .row { padding: 0 8px; }
   .inbox-list h2 { font-size: 32px; }
@@ -133,7 +143,7 @@
   .msg-list { overflow-y: auto; min-height: 0; flex: 1; display: grid; align-content: start; gap: 4px; }
   .conv { display: flex; align-items: center; gap: 4px; padding-left: 8px; border-radius: 24px; }
   .conv.active { background: var(--page); }
-  .conv label { display: grid; place-items: center; min-width: 28px; min-height: 44px; cursor: pointer; }
+  .conv label { display: grid; place-items: center start; min-width: 28px; min-height: 44px; cursor: pointer; }
   .conv button { flex: 1; min-width: 0; display: grid; grid-template-columns: 46px minmax(0, 1fr); gap: 12px; align-items: center; text-align: left; padding: 12px 12px 12px 4px; border-radius: 24px; }
   .conv b { font-weight: 600; font-size: 16px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
   .inbox-thread { background: var(--card); border-radius: 30px; overflow: hidden; display: grid; place-items: center; text-align: center; color: var(--muted); }
@@ -164,13 +174,14 @@
   .guest-table th { text-align: left; font-size: 14px; font-weight: 500; color: var(--muted); padding: 12px; }
   .guest-table td { padding: 14px 12px; border-top: 1px solid var(--line); white-space: nowrap; }
   .guest-table .num { text-align: right; font-variant-numeric: tabular-nums; }
+  .guest-table .num + :not(.num) { padding-left: 40px; }
   .guest-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 8px; }
 
   /* ---- Settings ---- */
-  .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
+  .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: 0 16px; align-items: start; }
   @media (max-width: 900px) { .settings-grid { grid-template-columns: minmax(0, 1fr); } }
-  .preview-panel { position: sticky; top: 20px; margin-bottom: 16px; }
-  .preview-widget { border-radius: 30px; overflow: hidden; background: var(--page); box-shadow: 0 18px 44px rgba(10, 46, 74, .16); padding: 10px; }
+  .preview-panel { position: sticky; top: 16px; }
+  .preview-widget { border-radius: 30px; overflow: hidden; background: var(--page); padding: 10px; }
   .preview-header { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 24px; background: var(--navy); color: #fff; }
   .preview-logo { width: 40px; height: 40px; border-radius: 20px; display: grid; place-items: center; font-weight: 700; flex: none; overflow: hidden; background: var(--mint); }
   .preview-logo img { width: 100%; height: 100%; object-fit: cover; }
@@ -189,14 +200,14 @@
 
   @media (hover: hover) and (pointer: fine) {
     .tab-btn:not(.active):hover, .chip:not([aria-pressed=true]):hover { background: #d5e8f0; }
-    .line-btn:hover { background: #153c58; }
+    .line-btn:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
     .ask:hover b, .conv button:hover b { color: var(--navy-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   }
 </style>
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-overview" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.500-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h5l1.500 2.500h3L15 13h5"/></symbol><symbol id="i-bookings" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol><symbol id="i-rooms" viewBox="0 0 24 24"><path d="M3 18v-11M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.500" r="1.500"/></symbol><symbol id="i-knowledge" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/></symbol><symbol id="i-operators" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></symbol><symbol id="i-guests" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c.5-4 3-6 6-6s5.500 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c1.800.8 2.800 2.600 3 5.500"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.500l8 6 8-6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c.6-4 3.400-6 7-6s6.400 2 7 6"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4L3 19h18zM12 10v4M12 16.700v.1"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 15L15.500 4.500l4 4L9 19l-5 1z"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.400-4.200A8 8 0 1 1 8.600 18.700z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3M15 8l4 4-4 4M19 12H10"/></symbol><symbol id="i-overview" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.500-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h5l1.500 2.500h3L15 13h5"/></symbol><symbol id="i-bookings" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol><symbol id="i-rooms" viewBox="0 0 24 24"><path d="M3 18v-11M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.500" r="1.500"/></symbol><symbol id="i-knowledge" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/></symbol><symbol id="i-operators" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></symbol><symbol id="i-guests" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c.5-4 3-6 6-6s5.500 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c1.800.8 2.800 2.600 3 5.500"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.500l8 6 8-6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c.6-4 3.400-6 7-6s6.400 2 7 6"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4L3 19h18zM12 10v4M12 16.700v.1"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 15L15.500 4.500l4 4L9 19l-5 1z"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.400-4.200A8 8 0 1 1 8.600 18.700z"/></symbol></svg>
 
 <div id="appShell" class="app" hidden>
   <header class="app-top">
@@ -216,7 +227,7 @@
     </nav>
     <div class="app-right">
       <button class="tab-btn" data-tab="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
-      <button class="btn white small" id="signoutBtn" onclick="handleSignout()">Sign out</button>
+      <button class="btn white small" id="signoutBtn" onclick="handleSignout()" aria-label="Sign out"><svg class="icon" aria-hidden="true"><use href="#i-out"/></svg><span>Sign out</span></button>
     </div>
   </header>
 
@@ -240,7 +251,7 @@
           <button class="line-btn" onclick="filterQueueByTier('human_requested')">Wants a person<b id="stat-human">0</b></button>
         </div>
         <div class="box waiting">
-          <div class="row" style="margin-bottom: 14px;"><h3>Waiting for you</h3><button class="btn pale small" onclick="filterQueueByTier(null)">Open inbox</button></div>
+          <div class="row"><h3>Waiting for you</h3><button class="btn pale small" onclick="filterQueueByTier(null)">Open inbox</button></div>
           <div id="overviewWaiting"></div>
         </div>
         <div class="box mint" id="overviewBooking"></div>
@@ -284,8 +295,8 @@
           <p>Your agent answers these by itself, without asking you first.</p>
         </div>
       </div>
-      <div class="box">
-        <h3>Add a new answer</h3>
+      <div class="box" id="kbForm" data-title="Add an answer">
+        <h3>Add an answer</h3>
         <div class="field">
           <label for="kbQ">Question</label>
           <input type="text" id="kbQ" placeholder="e.g. What time is checkout?" autocorrect="on" autocapitalize="sentences" spellcheck="true">
@@ -295,11 +306,11 @@
           <textarea id="kbA" placeholder="e.g. Checkout is at 11:00 AM. Late checkout available until 1 PM for $20." autocorrect="on" autocapitalize="sentences" spellcheck="true"></textarea>
         </div>
         <div class="field">
-          <label for="kbKw">Keywords (comma-separated, for matching guest messages)</label>
+          <label for="kbKw">Other words guests use <small>(optional)</small></label>
           <input type="text" id="kbKw" placeholder="checkout, check out, leave, departure">
         </div>
-        <button class="btn" onclick="addKnowledge()">Add answer</button>
-        <p class="status" id="kbStatus"></p>
+        <div class="form-actions"><button class="btn save">Add answer</button><button class="btn pale cancel" hidden>Cancel</button></div>
+        <p class="status" role="status"></p>
       </div>
       <div id="kbList"></div>
 
@@ -309,14 +320,14 @@
           <p>Your agent asks this once, in a new guest's first conversation. For example, about allergies before the first meal.</p>
         </div>
       </div>
-      <div class="box">
+      <div class="box" id="dqForm" data-title="Add a question">
         <h3>Add a question</h3>
         <div class="field">
           <label for="dqText">Question</label>
           <input type="text" id="dqText" placeholder="e.g. Any dietary restrictions or allergies we should know about?" autocorrect="on" autocapitalize="sentences" spellcheck="true">
         </div>
-        <button class="btn" onclick="addDiscoveryQuestion()">Add question</button>
-        <p class="status" id="dqStatus"></p>
+        <div class="form-actions"><button class="btn save">Add question</button><button class="btn pale cancel" hidden>Cancel</button></div>
+        <p class="status" role="status"></p>
       </div>
       <div id="dqList"></div>
     </section>
@@ -329,8 +340,8 @@
           <p>Tours and activities your agent suggests to guests. Partners come first.</p>
         </div>
       </div>
-      <div class="box">
-        <h3>Add operator</h3>
+      <div class="box" id="opForm" data-title="Add an operator">
+        <h3>Add an operator</h3>
         <div class="field">
           <label for="opName">Name</label>
           <input type="text" id="opName" placeholder="e.g. Mnemba Snorkeling Tours" autocorrect="on" autocapitalize="words" spellcheck="true">
@@ -358,13 +369,13 @@
             </select>
           </div>
           <div class="field">
-            <label for="opPrice">Price per person (USD)</label>
+            <label for="opPrice">Price per person, USD</label>
             <input type="number" id="opPrice" placeholder="55" step="1">
           </div>
         </div>
         <div class="two">
           <div class="field">
-            <label for="opTier">Tier (for safari, matches property level)</label>
+            <label for="opTier">Level <small>(safari only)</small></label>
             <select id="opTier">
               <option value="">—</option>
               <option value="low">Low (budget)</option>
@@ -378,8 +389,8 @@
           </div>
         </div>
         <label class="switch" style="margin-bottom: 18px;"><span><b>Partner</b><small>Suggested to guests first</small></span><input type="checkbox" id="opPartner"><i></i></label>
-        <button class="btn" onclick="addOperator()">Add operator</button>
-        <p class="status" id="opStatus"></p>
+        <div class="form-actions"><button class="btn save">Add operator</button><button class="btn pale cancel" hidden>Cancel</button></div>
+        <p class="status" role="status"></p>
       </div>
       <div id="opList"></div>
     </section>
@@ -392,22 +403,20 @@
           <p>Guests can ask to book or upgrade to these rooms in the chat. Eazicon only counts bookings you confirm here, so always check your own calendar and Booking.com before you confirm.</p>
         </div>
       </div>
-      <div class="box">
-        <h3>Add a room type</h3>
-        <div class="two">
-          <div class="field"><label for="rmName">Name</label><input type="text" id="rmName" maxlength="80" placeholder="Double room, sea view"></div>
-          <div class="field"><label for="rmDesc">Short description (guests see this)</label><input type="text" id="rmDesc" maxlength="300" placeholder="King bed, balcony, breakfast included"></div>
-        </div>
+      <div class="box" id="roomForm" data-title="Add a room">
+        <h3>Add a room</h3>
+        <div class="field"><label for="rmName">Room type</label><input type="text" id="rmName" maxlength="80" placeholder="Double room, sea view"></div>
+        <div class="field"><label for="rmDesc">Description <small>(guests see this)</small></label><input type="text" id="rmDesc" maxlength="300" placeholder="King bed, balcony, breakfast included"></div>
         <div class="two">
           <div class="field"><label for="rmPrice">Price per night</label><input type="number" id="rmPrice" min="0" step="any" placeholder="80"></div>
           <div class="field"><label for="rmCurrency">Currency</label><select id="rmCurrency"><option>USD</option><option>TZS</option><option>EUR</option></select></div>
         </div>
         <div class="two">
           <div class="field"><label for="rmGuests">Guests per room</label><input type="number" id="rmGuests" min="1" max="20" value="2"></div>
-          <div class="field"><label for="rmQty">How many of these rooms you have</label><input type="number" id="rmQty" min="1" max="500" value="1"></div>
+          <div class="field"><label for="rmQty">Rooms of this type</label><input type="number" id="rmQty" min="1" max="500" value="1"></div>
         </div>
-        <button class="btn" onclick="addRoom()">Add room</button>
-        <p class="status" id="rmStatus"></p>
+        <div class="form-actions"><button class="btn save">Add room</button><button class="btn pale cancel" hidden>Cancel</button></div>
+        <p class="status" role="status"></p>
       </div>
       <div id="roomList"></div>
     </section>
@@ -549,8 +558,8 @@
 
         <!-- Live preview: mirrors the widget header so a manager can see color
              and name changes reflected immediately, without saving first. -->
-        <div class="preview-panel">
-          <p class="label">What guests see</p>
+        <div class="box preview-panel">
+          <h3>What guests see</h3>
           <div class="preview-widget">
             <div class="preview-header" id="previewHeader">
               <div class="preview-logo" id="previewLogo">·</div>
@@ -708,6 +717,7 @@
       const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
       openConversationId = null;
       showThread();
+      for (const kind in FORMS) { FORMS[kind].items = []; editItem(kind, null); }
       switchTab(activeTab || 'overview');
       if (activeTab !== 'overview' && activeTab !== 'queue') loadQueue();
     };
@@ -718,10 +728,10 @@
     history.replaceState(null, '', name === 'overview' ? location.pathname : `#${name}`);
     document.querySelectorAll('.tab-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === name));
     document.querySelectorAll('.tab-panel').forEach(p => p.classList.toggle('active', p.id === `tab-${name}`));
-    if (name === 'knowledge') { loadKnowledge(); loadDiscoveryQuestions(); }
-    else if (name === 'operators') loadOperators();
+    if (name === 'knowledge') { loadItems('answer'); loadItems('question'); }
+    else if (name === 'operators') loadItems('operator');
     else if (name === 'bookings') loadBookings();
-    else if (name === 'rooms') loadRooms();
+    else if (name === 'rooms') loadItems('room');
     else if (name === 'contact') loadContactMessages();
     else if (name === 'guests') loadGuestInsights();
     else if (name === 'settings') loadSettings();
@@ -787,43 +797,153 @@
     loadContactMessages();
   }
 
-  // ---- Rooms ----
-  async function loadRooms() {
+  // ---- Rooms, answers, first questions and operators ----
+  // Each has one form that both adds and edits, and a list of what was saved.
+  const val = (id) => document.getElementById(id).value.trim();
+  const put = (id, value) => { document.getElementById(id).value = value ?? ''; };
+  const FORMS = {
+    room: {
+      path: 'rooms', list: 'roomList', form: 'roomForm', noun: 'room',
+      empty: 'No rooms yet. Add your room types so guests can ask to book them.',
+      confirm: 'Remove this room type? Guests can no longer ask for it. Existing bookings stay.',
+      fill: (r) => { put('rmName', r.name); put('rmDesc', r.description); put('rmPrice', r.price === null || r.price === undefined ? '' : Number(r.price)); put('rmCurrency', r.currency || 'USD'); put('rmGuests', r.max_guests || 2); put('rmQty', r.quantity || 1); },
+      read: () => ({ name: val('rmName'), description: val('rmDesc'), price: val('rmPrice'), currency: val('rmCurrency'), maxGuests: val('rmGuests'), quantity: val('rmQty') }),
+      check: (r) => !r.name && 'Give the room a name.',
+      show: (r) => `
+        <div class="q">${escapeHtml(r.name)}</div>
+        <div class="a">${r.price === null ? 'Price not set' : `${escapeHtml(r.currency)} ${Number(r.price).toLocaleString('en')} per night`} · up to ${Number(r.max_guests)} ${r.max_guests === 1 ? 'guest' : 'guests'} · ${Number(r.quantity)} ${r.quantity === 1 ? 'room' : 'rooms'}</div>
+        ${r.description ? `<div class="a">${escapeHtml(r.description)}</div>` : ''}`,
+    },
+    answer: {
+      path: 'knowledge', list: 'kbList', form: 'kbForm', noun: 'answer',
+      empty: 'No answers yet. Add the questions guests ask most, so your agent can answer them at once.',
+      confirm: 'Delete this answer?',
+      fill: (e) => { put('kbQ', e.question); put('kbA', e.answer); put('kbKw', (e.keywords || []).join(', ')); },
+      read: () => ({ question: val('kbQ'), answer: val('kbA'), keywords: val('kbKw').split(',').map(k => k.trim()).filter(Boolean) }),
+      check: (e) => (!e.question || !e.answer) && 'Question and answer are both required.',
+      show: (e) => `
+        <div class="q">${escapeHtml(e.question)}</div>
+        <div class="a">${escapeHtml(e.answer)}</div>
+        ${e.keywords && e.keywords.length ? `<div class="kw">${e.keywords.map(k => `<span>${escapeHtml(k)}</span>`).join('')}</div>` : ''}`,
+    },
+    question: {
+      path: 'discovery-questions', list: 'dqList', form: 'dqForm', noun: 'question',
+      empty: 'No first question yet. Without one, your agent waits for the guest to ask.',
+      confirm: 'Delete this question?',
+      fill: (q) => put('dqText', q.question),
+      read: () => ({ question: val('dqText') }),
+      check: (q) => !q.question && 'Enter a question.',
+      show: (q) => `<div class="q">${escapeHtml(q.question)}</div>`,
+    },
+    operator: {
+      path: 'operators', list: 'opList', form: 'opForm', noun: 'operator',
+      empty: 'No operators yet. Add the tours and activities you work with, so your agent can plan days for guests.',
+      confirm: 'Delete this operator?',
+      fill: (o) => { put('opName', o.name); put('opCat', o.category || 'snorkel'); put('opPrice', o.price ? Number(o.price) : ''); put('opTier', o.tier); put('opDays', o.duration_days || 1); document.getElementById('opPartner').checked = !!o.partnered; },
+      read: () => ({ name: val('opName'), category: val('opCat'), price: parseFloat(val('opPrice')) || null, tier: val('opTier') || null, durationDays: parseInt(val('opDays'), 10) || 1, partnered: document.getElementById('opPartner').checked }),
+      check: (o) => !o.name && 'Enter a name.',
+      show: (o) => `
+        <div class="op-head"><span class="q">${escapeHtml(o.name)}</span>${o.partnered ? '<span class="tag mint">Partner</span>' : ''}<span class="tag">${escapeHtml(INTEREST_NAMES[o.category] || o.category)}</span></div>
+        <div class="a">${o.price ? '$' + Number(o.price) + ' per person' : 'No price set'} · ${o.duration_days || 1} day${(o.duration_days || 1) === 1 ? '' : 's'}${o.tier ? ' · ' + escapeHtml(o.tier) + ' level' : ''}</div>`,
+    },
+  };
+  for (const kind in FORMS) Object.assign(FORMS[kind], { items: [], editing: null });
+
+  async function loadItems(kind) {
+    const f = FORMS[kind];
+    const hotelId = CURRENT_HOTEL_ID;
     try {
-      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/rooms`);
+      const res = await api(`/dashboard/hotels/${hotelId}/${f.path}`);
+      if (!res.ok) throw new Error('Could not load');
       const data = await res.json();
-      document.getElementById('roomList').innerHTML = data.rooms.length ? data.rooms.map(r => `
-        <div class="kb-item">
-          <div class="q">${escapeHtml(r.name)}</div>
-          <div class="a">${r.price === null ? 'Price not set' : `${escapeHtml(r.currency)} ${Number(r.price).toLocaleString('en')} per night`} · up to ${Number(r.max_guests)} guests · ${Number(r.quantity)} ${r.quantity === 1 ? 'room' : 'rooms'}</div>
-          ${r.description ? `<div class="a">${escapeHtml(r.description)}</div>` : ''}
-          <div class="item-actions"><button class="btn warn small" onclick="removeRoom('${escapeHtml(r.id)}')">Remove</button></div>
-        </div>`).join('') : '<div class="list-empty">No rooms yet. Add your room types so guests can ask to book them.</div>';
+      if (hotelId !== CURRENT_HOTEL_ID) return; // switched hotel while loading
+      f.items = data.rooms || data.entries || data.questions || data.operators;
+      renderItems(kind);
     } catch (e) { console.error(e); }
   }
 
-  async function addRoom() {
-    const status = document.getElementById('rmStatus');
-    const get = (id) => document.getElementById(id).value.trim();
+  function renderItems(kind) {
+    const f = FORMS[kind];
+    document.getElementById(f.list).innerHTML = f.items.length ? f.items.map(item => `
+      <div class="kb-item saved${item.id === f.editing ? ' editing' : ''}">
+        <div class="saved-text">${f.show(item)}</div>
+        <div class="saved-actions">
+          <button class="btn pale small" data-edit="${escapeHtml(item.id)}">Edit</button>
+          <button class="btn warn small" data-remove="${escapeHtml(item.id)}">${kind === 'room' ? 'Remove' : 'Delete'}</button>
+        </div>
+      </div>`).join('') : `<div class="list-empty">${f.empty}</div>`;
+  }
+
+  // id null puts the form back to adding.
+  function editItem(kind, id) {
+    const f = FORMS[kind];
+    const item = f.items.find(i => i.id === id);
+    const form = document.getElementById(f.form);
+    f.editing = item ? id : null;
+    f.fill(item || {});
+    form.classList.toggle('editing', !!item);
+    form.querySelector('h3').textContent = item ? `Edit ${f.noun}` : form.dataset.title;
+    form.querySelector('.save').textContent = item ? 'Save changes' : `Add ${f.noun}`;
+    form.querySelector('.cancel').hidden = !item;
+    sayInForm(kind, '');
+    renderItems(kind);
+    if (!item) return;
+    const top = form.getBoundingClientRect().top;
+    if (top < 0 || top > innerHeight * .5) form.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'start' });
+    form.querySelector('input, textarea').focus({ preventScroll: true });
+  }
+
+  function sayInForm(kind, text, ok) {
+    const status = document.querySelector(`#${FORMS[kind].form} .status`);
+    status.className = `status ${ok ? 'ok' : 'err'}`;
+    status.textContent = text;
+    clearTimeout(FORMS[kind].timer);
+    if (ok) FORMS[kind].timer = setTimeout(() => { status.textContent = ''; }, 2500);
+  }
+
+  async function saveItem(kind) {
+    const f = FORMS[kind];
+    const id = f.editing;
+    const body = f.read();
+    const problem = f.check(body);
+    if (problem) return sayInForm(kind, problem);
+    const button = document.querySelector(`#${f.form} .save`);
+    button.disabled = true;
     try {
-      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/rooms`, { method: 'POST', body: JSON.stringify({
-        name: get('rmName'), description: get('rmDesc'), price: get('rmPrice'), currency: get('rmCurrency'), maxGuests: get('rmGuests'), quantity: get('rmQty'),
-      }) });
-      if (!res.ok) throw new Error((await res.json()).error || 'That did not save.');
-      ['rmName', 'rmDesc', 'rmPrice'].forEach(id => { document.getElementById(id).value = ''; });
-      status.className = 'status ok';
-      status.textContent = 'Room added.';
-      loadRooms();
+      const res = id
+        ? await api(`/dashboard/${f.path}/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
+        : await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/${f.path}`, { method: 'POST', body: JSON.stringify(body) });
+      if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'That did not save. Please try again.');
+      editItem(kind, null);
+      sayInForm(kind, id ? 'Changes saved.' : 'Added.', true);
+      await loadItems(kind);
     } catch (e) {
-      status.className = 'status err';
-      status.textContent = e.message;
+      sayInForm(kind, e.message);
+    } finally {
+      button.disabled = false;
     }
   }
 
-  async function removeRoom(id) {
-    if (!confirm('Remove this room type? Guests can no longer ask for it. Existing bookings stay.')) return;
-    await api(`/dashboard/rooms/${id}`, { method: 'DELETE' });
-    loadRooms();
+  async function removeItem(kind, id) {
+    const f = FORMS[kind];
+    if (!confirm(f.confirm)) return;
+    try {
+      const res = await api(`/dashboard/${f.path}/${id}`, { method: 'DELETE' });
+      if (!res.ok) throw new Error('That did not work. Please try again.');
+      if (f.editing === id) editItem(kind, null);
+      loadItems(kind);
+    } catch (e) { alert(e.message); }
+  }
+
+  for (const kind in FORMS) {
+    const form = document.getElementById(FORMS[kind].form);
+    form.querySelector('.save').addEventListener('click', () => saveItem(kind));
+    form.querySelector('.cancel').addEventListener('click', () => editItem(kind, null));
+    document.getElementById(FORMS[kind].list).addEventListener('click', (e) => {
+      const { edit, remove } = e.target.dataset;
+      if (edit) editItem(kind, edit);
+      else if (remove) removeItem(kind, remove);
+    });
   }
 
   // ---- Bookings ----
@@ -997,6 +1117,7 @@
     if (hard) box.querySelector('blockquote').textContent = inEnglish(hard);
     box.querySelector('button').addEventListener('click', () => {
       switchTab('knowledge');
+      editItem('answer', null);
       if (hard) document.getElementById('kbQ').value = inEnglish(hard);
       document.getElementById(hard ? 'kbA' : 'kbQ').focus();
     });
@@ -1006,7 +1127,7 @@
     const box = document.getElementById('overviewBooking');
     if (box.querySelector('.booking-reply')?.value) return; // someone is writing here
     box.innerHTML = b
-      ? `<div class="row" style="margin-bottom: 16px;"><h3>Booking request</h3><span>1 of ${count}</span></div>${renderBooking(b)}`
+      ? `<div class="row"><h3>Booking request</h3><span>1 of ${count}</span></div>${renderBooking(b)}`
       : '<h3>Booking requests</h3><p class="calm">No open requests</p><p>Guests can ask for the rooms and activities you add.</p>';
   }
 
@@ -1056,174 +1177,6 @@
       if (!res.ok) throw new Error('Bulk dismiss failed');
       loadQueue();
     } catch (e) { alert('Failed to dismiss selected: ' + e.message); }
-  }
-
-  // ---- Knowledge base ----
-  async function loadKnowledge() {
-    try {
-      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/knowledge`);
-      const data = await res.json();
-      const list = document.getElementById('kbList');
-      if (!data.entries.length) {
-        list.innerHTML = '<div class="list-empty">No entries yet. Add answers for common guest questions so your agent can respond instantly.</div>';
-        return;
-      }
-      list.innerHTML = data.entries.map(e => `
-        <div class="kb-item">
-          <div class="q">${escapeHtml(e.question)}</div>
-          <div class="a">${escapeHtml(e.answer)}</div>
-          ${e.keywords && e.keywords.length ? `<div class="kw">${e.keywords.map(k => `<span>${escapeHtml(k)}</span>`).join('')}</div>` : ''}
-          <div class="item-actions"><button class="btn warn small" onclick="deleteKnowledge('${e.id}')">Delete</button></div>
-        </div>`).join('');
-    } catch (e) { console.error(e); }
-  }
-
-  async function addKnowledge() {
-    const status = document.getElementById('kbStatus');
-    const question = document.getElementById('kbQ').value.trim();
-    const answer = document.getElementById('kbA').value.trim();
-    const keywords = document.getElementById('kbKw').value.split(',').map(k => k.trim()).filter(Boolean);
-    if (!question || !answer) {
-      status.className = 'status err';
-      status.textContent = 'Question and answer are both required.';
-      return;
-    }
-    try {
-      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/knowledge`, {
-        method: 'POST', body: JSON.stringify({question, answer, keywords}),
-      });
-      if (!res.ok) throw new Error('Save failed');
-      status.className = 'status ok';
-      status.textContent = 'Added.';
-      document.getElementById('kbQ').value = '';
-      document.getElementById('kbA').value = '';
-      document.getElementById('kbKw').value = '';
-      loadKnowledge();
-      setTimeout(() => status.textContent = '', 2000);
-    } catch (e) {
-      status.className = 'status err';
-      status.textContent = e.message;
-    }
-  }
-
-  async function deleteKnowledge(id) {
-    if (!confirm('Delete this knowledge base entry?')) return;
-    try {
-      await api(`/dashboard/knowledge/${id}`, {method: 'DELETE'});
-      loadKnowledge();
-    } catch (e) { alert('Delete failed: ' + e.message); }
-  }
-
-  // ---- Discovery questions ----
-  async function loadDiscoveryQuestions() {
-    try {
-      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/discovery-questions`);
-      const data = await res.json();
-      const list = document.getElementById('dqList');
-      if (!data.questions.length) {
-        list.innerHTML = '<div class="list-empty">No discovery question set yet. Your agent will only respond reactively until you add one.</div>';
-        return;
-      }
-      list.innerHTML = data.questions.map(q => `
-        <div class="kb-item">
-          <div class="q">${escapeHtml(q.question)}</div>
-          <div class="item-actions"><button class="btn warn small" onclick="deleteDiscoveryQuestion('${q.id}')">Delete</button></div>
-        </div>`).join('');
-    } catch (e) { console.error(e); }
-  }
-
-  async function addDiscoveryQuestion() {
-    const status = document.getElementById('dqStatus');
-    const question = document.getElementById('dqText').value.trim();
-    if (!question) {
-      status.className = 'status err';
-      status.textContent = 'Enter a question.';
-      return;
-    }
-    try {
-      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/discovery-questions`, {
-        method: 'POST', body: JSON.stringify({question}),
-      });
-      if (!res.ok) throw new Error('Save failed');
-      status.className = 'status ok';
-      status.textContent = 'Added.';
-      document.getElementById('dqText').value = '';
-      loadDiscoveryQuestions();
-      setTimeout(() => status.textContent = '', 2000);
-    } catch (e) {
-      status.className = 'status err';
-      status.textContent = e.message;
-    }
-  }
-
-  async function deleteDiscoveryQuestion(id) {
-    if (!confirm('Delete this discovery question?')) return;
-    try {
-      await api(`/dashboard/discovery-questions/${id}`, {method: 'DELETE'});
-      loadDiscoveryQuestions();
-    } catch (e) { alert('Delete failed: ' + e.message); }
-  }
-
-  // ---- Operators ----
-  async function loadOperators() {
-    try {
-      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/operators`);
-      const data = await res.json();
-      const list = document.getElementById('opList');
-      if (!data.operators.length) {
-        list.innerHTML = '<div class="list-empty">No operators yet. Add your partnered tour and activity providers so your agent can build itineraries.</div>';
-        return;
-      }
-      list.innerHTML = data.operators.map(o => `
-        <div class="op-item">
-          <div class="op-head">
-            <span class="name">${escapeHtml(o.name)}</span>
-            ${o.partnered ? '<span class="tag mint">Partner</span>' : ''}
-            <span class="tag">${escapeHtml(INTEREST_NAMES[o.category] || o.category)}</span>
-          </div>
-          <div class="meta">${o.price ? '$' + Number(o.price) + ' per person' : 'No price set'} · ${o.duration_days || 1} day${(o.duration_days || 1) === 1 ? '' : 's'}${o.tier ? ' · ' + o.tier + ' tier' : ''}</div>
-          <div class="item-actions"><button class="btn warn small" onclick="deleteOperator('${o.id}')">Delete</button></div>
-        </div>`).join('');
-    } catch (e) { console.error(e); }
-  }
-
-  async function addOperator() {
-    const status = document.getElementById('opStatus');
-    const name = document.getElementById('opName').value.trim();
-    const category = document.getElementById('opCat').value;
-    const price = parseFloat(document.getElementById('opPrice').value) || null;
-    const tier = document.getElementById('opTier').value || null;
-    const durationDays = parseInt(document.getElementById('opDays').value) || 1;
-    const partnered = document.getElementById('opPartner').checked;
-    if (!name) {
-      status.className = 'status err';
-      status.textContent = 'Operator name is required.';
-      return;
-    }
-    try {
-      const res = await api(`/dashboard/hotels/${CURRENT_HOTEL_ID}/operators`, {
-        method: 'POST',
-        body: JSON.stringify({name, category, tags: [category], price, tier, durationDays, partnered}),
-      });
-      if (!res.ok) throw new Error('Save failed');
-      status.className = 'status ok';
-      status.textContent = 'Added.';
-      ['opName', 'opPrice', 'opDays'].forEach(id => document.getElementById(id).value = id === 'opDays' ? '1' : '');
-      document.getElementById('opPartner').checked = false;
-      loadOperators();
-      setTimeout(() => status.textContent = '', 2000);
-    } catch (e) {
-      status.className = 'status err';
-      status.textContent = e.message;
-    }
-  }
-
-  async function deleteOperator(id) {
-    if (!confirm('Delete this operator?')) return;
-    try {
-      await api(`/dashboard/operators/${id}`, {method: 'DELETE'});
-      loadOperators();
-    } catch (e) { alert('Delete failed: ' + e.message); }
   }
 
   // ---- Guest insights ----
