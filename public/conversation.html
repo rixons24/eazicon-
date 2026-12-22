@@ -152,7 +152,7 @@
   }
 
   const tierLabel = { urgent: 'Urgent', needs_approval: 'Needs attention', human_requested: 'Wants a human', itinerary: 'Trip planning', booking: 'Booking' };
-  const roleLabel = { guest: 'Guest', agent: 'Concierge', staff: 'Staff' };
+  const roleLabel = { guest: 'Guest', agent: 'Concierge', staff: 'Staff', note: 'Note for staff (guest did not see this)' };
 
   function escapeHtml(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -190,7 +190,7 @@
       document.getElementById('headerMeta').textContent = `${channel}${lang ? ' · ' + lang : ''} · ${messages.length} message${messages.length === 1 ? '' : 's'}`;
 
       wrap.innerHTML = messages.map(m => {
-        const tierBadge = (m.role === 'guest' && m.tier && tierLabel[m.tier])
+        const tierBadge = ((m.role === 'guest' || m.role === 'note') && m.tier && tierLabel[m.tier])
           ? `<div class="thread-tier ${m.tier}">${tierLabel[m.tier]}</div>` : '';
         const translation = (m.content_english && m.content_english !== m.content_original)
           ? `<div class="thread-translation">&rarr; ${escapeHtml(stripMarkdown(m.content_english))}</div>` : '';
