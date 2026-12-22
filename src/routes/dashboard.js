@@ -7,6 +7,7 @@ const translate = require('../services/translate');
 const { answerBooking } = require('../services/bookings');
 const { roomsLeft, confirmedStays } = require('../services/rooms');
 const { deliverToGuest } = require('../services/deliver');
+const { readPlanChoice } = require('../services/plans');
 
 const router = asyncRouter();
 router.use(requireAuth);
@@ -87,12 +88,13 @@ router.get('/fetch-brand-color', async (req, res) => {
 router.patch('/hotels/:hotelId', async (req, res) => {
   const hotel = await ownedHotel(req.account.accountId, req.params.hotelId);
   if (!hotel) return res.status(404).json({ error: 'not found' });
-  const { name, propertyType, plan, voiceReplyEnabled, branding, languages } = req.body;
+  const { name, propertyType, plan, planChoice, voiceReplyEnabled, branding, languages } = req.body;
 
-  // A hotel can move itself to Free. Anything else is recorded as a request
-  // and activated after payment (npm run set-plan).
+  // A hotel can stop paying by itself, but the free month doesn't turn into the
+  // old free plan. Anything else is recorded as a request and activated after
+  // payment (npm run set-plan).
   const wantsChange = !!plan && plan !== hotel.plan;
-  const newPlan = wantsChange && plan === 'free' ? 'free' : null;
+  const newPlan = wantsChange && plan === 'free' && hotel.plan !== 'trial' ? 'free' : null;
   const requestedPlan = wantsChange && ['standard', 'premium'].includes(plan) ? plan : null;
   await query(
     `UPDATE hotels SET
@@ -102,9 +104,10 @@ router.patch('/hotels/:hotelId', async (req, res) => {
        voice_reply_enabled = COALESCE($4, voice_reply_enabled),
        branding = COALESCE($5, branding),
        languages = COALESCE($6, languages),
-       requested_plan = CASE WHEN $3::text = 'free' THEN NULL ELSE COALESCE($8, requested_plan) END
+       requested_plan = CASE WHEN $3::text = 'free' THEN NULL ELSE COALESCE($8, requested_plan) END,
+       plan_choice = COALESCE($9, plan_choice)
      WHERE id = $7`,
-    [name, propertyType, newPlan, voiceReplyEnabled, branding ? JSON.stringify(branding) : null, languages, hotel.id, requestedPlan]
+    [name, propertyType, newPlan, voiceReplyEnabled, branding ? JSON.stringify(branding) : null, languages, hotel.id, requestedPlan, readPlanChoice(planChoice)]
   );
   res.json({ ok: true, plan: newPlan || hotel.plan, requestedPlan });
 });
@@ -365,7 +368,17 @@ router.get('/hotels/:hotelId/queue', async (req, res) => {
      GROUP BY tier`,
     [hotel.id]
   );
+  // What guests wrote in the last 24 hours, and how much of it the AI handled alone.
+  const { rows: day } = await query(
+    `SELECT COUNT(*)::int AS total,
+            (COUNT(*) FILTER (WHERE m.tier IN ('auto', 'itinerary', 'booking')))::int AS by_ai
+     FROM messages m
+     JOIN conversations c ON c.id = m.conversation_id
+     WHERE c.hotel_id = $1 AND m.role = 'guest' AND m.created_at > NOW() - INTERVAL '24 hours'`,
+    [hotel.id]
+  );
   res.json({
+    day: { total: day[0].total, byAi: day[0].by_ai },
     messages: rows,
     counts: Object.fromEntries(recentRows.map(r => [r.tier, parseInt(r.count, 10)])),
     pendingCounts: Object.fromEntries(pendingRows.map(r => [r.tier, parseInt(r.count, 10)])),
@@ -420,12 +433,12 @@ router.get('/conversations/:conversationId/messages', async (req, res) => {
     [req.params.conversationId, req.account.accountId]
   );
   const { rows: convRows } = await query(
-    `SELECT c.ai_paused, c.guest_session FROM conversations c
+    `SELECT c.ai_paused, c.guest_session, c.guest_language, c.channel FROM conversations c
      JOIN hotels h ON h.id = c.hotel_id
      WHERE c.id = $1 AND h.account_id = $2`,
     [req.params.conversationId, req.account.accountId]
   );
-  res.json({ messages: rows, aiPaused: convRows[0]?.ai_paused || false, guestSession: convRows[0]?.guest_session || null });
+  res.json({ messages: rows, aiPaused: convRows[0]?.ai_paused || false, guestSession: convRows[0]?.guest_session || null, language: convRows[0]?.guest_language || null, channel: convRows[0]?.channel || null });
 });
 
 // POST /dashboard/conversations/:conversationId/reply — lets staff type

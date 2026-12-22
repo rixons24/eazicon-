@@ -79,15 +79,17 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
   const hotelRow = async id => (await db.query('SELECT * FROM hotels WHERE id=$1', [id])).rows[0];
 
   const email = `t${Date.now()}@example.com`;
-  const signup = await call('POST', '/auth/signup', { email, password: 'password1', propertyName: 'Test Hotel', plan: 'premium' });
+  const signup = await call('POST', '/auth/signup', { email, password: 'password1', propertyName: 'Test Hotel', plan: 'premium', planChoice: { rooms: 22, voice: true, yearly: true } });
   assert.equal(signup.status, 200);
   const { hotelId, token } = signup.body;
   const say = (guestMessage, sessionId) => call('POST', '/message', { hotelId, guestMessage, sessionId });
 
-  await t.test('signup cannot grant a paid plan', async () => {
+  await t.test('signup starts the free month and cannot grant a paid plan', async () => {
     const h = await hotelRow(hotelId);
-    assert.equal(h.plan, 'free');
+    assert.equal(h.plan, 'trial');
+    assert.ok(h.trial_started_at);
     assert.equal(h.requested_plan, 'premium');
+    assert.deepEqual(h.plan_choice, { rooms: 22, voice: true, yearly: true });
   });
 
   await t.test('duplicate signup leaves nothing behind', async () => {
@@ -97,14 +99,17 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
   });
 
   await t.test('settings cannot grant a paid plan, but still save', async () => {
-    const r = await call('PATCH', `/dashboard/hotels/${hotelId}`, { plan: 'standard', name: 'Renamed' }, token);
-    assert.equal(r.body.plan, 'free');
+    const r = await call('PATCH', `/dashboard/hotels/${hotelId}`, { plan: 'standard', planChoice: { rooms: 8 }, name: 'Renamed' }, token);
+    assert.equal(r.body.plan, 'trial');
     const h = await hotelRow(hotelId);
-    assert.equal(h.plan, 'free');
+    assert.equal(h.plan, 'trial');
+    assert.deepEqual(h.plan_choice, { rooms: 8, voice: false, yearly: false });
     assert.equal(h.requested_plan, 'standard');
     assert.equal(h.name, 'Renamed');
-    await call('PATCH', `/dashboard/hotels/${hotelId}`, { plan: 'trial' }, token);
-    assert.equal((await hotelRow(hotelId)).plan, 'free');
+    await call('PATCH', `/dashboard/hotels/${hotelId}`, { planChoice: { rooms: 'many' } }, token);
+    assert.equal((await hotelRow(hotelId)).plan_choice.rooms, 8);
+    await call('PATCH', `/dashboard/hotels/${hotelId}`, { plan: 'free' }, token);
+    assert.equal((await hotelRow(hotelId)).plan, 'trial');
   });
 
   await t.test('owner can activate, hotel can go back to free', async () => {
@@ -115,6 +120,8 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
     await call('PATCH', `/dashboard/hotels/${hotelId}`, { plan: 'premium' }, token);
     assert.equal((await hotelRow(hotelId)).plan, 'premium');
     await call('PATCH', `/dashboard/hotels/${hotelId}`, { plan: 'free' }, token);
+    assert.equal((await hotelRow(hotelId)).plan, 'free');
+    await call('PATCH', `/dashboard/hotels/${hotelId}`, { plan: 'trial' }, token);
     assert.equal((await hotelRow(hotelId)).plan, 'free');
   });
 

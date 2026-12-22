@@ -43,14 +43,16 @@
     #ezicon-launcher {
       position: fixed; ${position.includes('bottom') ? 'bottom: 20px;' : 'top: 20px;'}
       ${position.includes('right') ? 'right: 20px;' : 'left: 20px;'}
-      width: 60px; height: 60px; border-radius: 50%;
+      width: 64px; height: 64px; border-radius: 50%; padding: 0;
       background: ${primaryColor}; color: #fff; border: none;
-      cursor: pointer; box-shadow: 0 8px 24px rgba(0,0,0,0.18);
+      cursor: pointer; box-shadow: 0 10px 30px rgba(10,46,74,0.28);
       display: flex; align-items: center; justify-content: center;
-      z-index: 2147483000; transition: transform 0.2s ease, box-shadow 0.2s ease;
+      z-index: 2147483000; transition: transform 0.16s ease-out;
       font-family: -apple-system, BlinkMacSystemFont, sans-serif;
     }
-    #ezicon-launcher:hover { transform: scale(1.08); box-shadow: 0 12px 30px rgba(0,0,0,0.24); }
+    @media (hover: hover) and (pointer: fine) { #ezicon-launcher:hover { transform: scale(1.06); } }
+    #ezicon-launcher:active { transform: scale(0.95); }
+    #ezicon-launcher:focus-visible { outline: 3px solid #19748a; outline-offset: 3px; }
     #ezicon-launcher svg { width: 26px; height: 26px; stroke: ${accentColor}; stroke-width: 2; fill: none; stroke-linecap: round; stroke-linejoin: round; }
     #ezicon-launcher .close-icon { display: none; }
     #ezicon-launcher.open .chat-icon { display: none; }
@@ -59,15 +61,15 @@
     #ezicon-frame-wrap {
       position: fixed; ${position.includes('bottom') ? 'bottom: 96px;' : 'top: 96px;'}
       ${position.includes('right') ? 'right: 20px;' : 'left: 20px;'}
-      width: 380px; height: min(600px, calc(100vh - 130px));
-      background: #fff; border-radius: 16px; overflow: hidden;
-      box-shadow: 0 20px 50px rgba(0,0,0,0.22);
+      width: 400px; height: min(660px, calc(100vh - 130px));
+      background: #e7f2f7; border-radius: 34px; overflow: hidden;
+      box-shadow: 0 24px 60px rgba(10,46,74,0.3);
       z-index: 2147482999; display: none;
-      opacity: 0; transform: translateY(12px);
-      transition: opacity 0.25s ease, transform 0.25s ease;
+      opacity: 0; transform: translateY(12px) scale(0.97); transform-origin: ${position.includes('bottom') ? 'bottom' : 'top'} ${position.includes('right') ? 'right' : 'left'};
+      transition: opacity 0.2s ease-out, transform 0.22s ease-out;
     }
     #ezicon-frame-wrap.open { display: block; }
-    #ezicon-frame-wrap.shown { opacity: 1; transform: translateY(0); }
+    #ezicon-frame-wrap.shown { opacity: 1; transform: none; }
     #ezicon-frame { width: 100%; height: 100%; border: none; }
 
     @media (max-width: 480px) {
@@ -77,6 +79,7 @@
         ${position.includes('bottom') ? 'bottom: 86px;' : 'top: 86px;'}
       }
     }
+    @media (prefers-reduced-motion: reduce) { #ezicon-launcher, #ezicon-frame-wrap { transition: none; } }
   `;
   document.head.appendChild(style);
 
@@ -85,7 +88,7 @@
   launcher.id = 'ezicon-launcher';
   launcher.setAttribute('aria-label', 'Open concierge chat');
   launcher.innerHTML = `
-    <svg class="chat-icon" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+    <svg class="chat-icon" viewBox="0 0 24 24"><path d="M4 20l1.400-4.200A8 8 0 1 1 8.600 18.700z"/></svg>
     <svg class="close-icon" viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
   `;
   document.body.appendChild(launcher);

@@ -2,257 +2,229 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
 <title>Conversation | Eazicon</title>
+<meta name="theme-color" content="#e7f2f7">
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css">
 <style>
-  :root {
-    --bg: #fdfefe;
-    --bg-raised: #f2f6f8;
-    --bg-card: #ffffff;
-    --border: rgba(10,46,74,0.1);
-    --border-strong: rgba(10,46,74,0.2);
-    --text: #000000;
-    --text-dim: rgba(10,46,74,0.7);
-    --text-faint: rgba(10,46,74,0.45);
-    --navy: #0a2e4a;
-    --teal: #19748a;
-    --mint: #a6f5c0;
-    --mint-deep: #5fc48a;
-    --danger: #b0392f;
-  }
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  html { height: 100%; }
-  body { font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden; }
+  body { height: 100vh; height: 100dvh; min-height: 0; display: flex; flex-direction: column; padding: 12px; }
+  .talk { flex: 1; min-height: 0; width: min(900px, 100%); margin: 0 auto; background: var(--card); border-radius: 30px; display: flex; flex-direction: column; overflow: hidden; }
+  .embed { padding: 0; background: var(--card); }
+  .embed .talk { width: 100%; border-radius: 0; }
+  .embed .back { display: none; }
 
-  header {
-    background: var(--navy); color: #fff; padding: 14px 24px;
-    display: flex; align-items: center; gap: 14px; flex-shrink: 0;
-  }
-  header a.back { color: rgba(255,255,255,0.7); text-decoration: none; font-size: 13px; display: flex; align-items: center; gap: 4px; }
-  header a.back:hover { color: #fff; }
-  header .title { font-size: 15px; font-weight: 600; }
-  header .meta { font-size: 12px; color: rgba(255,255,255,0.65); margin-top: 1px; }
-  .header-spacer { flex: 1; }
-  .refresh-btn {
-    background: rgba(255,255,255,0.12); color: #fff; border: none; border-radius: 8px;
-    padding: 7px 14px; font-size: 12.5px; cursor: pointer; font-family: inherit;
-  }
-  .refresh-btn:hover { background: rgba(255,255,255,0.2); }
+  .talk-top { display: flex; align-items: center; gap: 14px; padding: 16px clamp(16px, 2.4vw, 28px); border-bottom: 1px solid var(--line); }
+  .talk-top h1 { font-size: 24px; letter-spacing: -.035em; }
+  .talk-top p { font-size: 15px; color: var(--muted); }
+  .talk-top > div { flex: 1; min-width: 0; }
+  .back { width: 44px; height: 44px; border-radius: 22px; background: var(--page); display: grid; place-items: center; flex: none; }
+  .back svg, .send svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2.200; stroke-linecap: round; stroke-linejoin: round; }
+  .ai { font-size: 15px; font-weight: 500; text-align: right; }
 
-  main {
-    flex: 1; overflow-y: auto; padding: 24px; display: flex; justify-content: center;
-  }
-  .thread-wrap { width: 100%; max-width: 640px; }
-  .thread-msg {
-    max-width: 78%; margin-bottom: 14px; animation: msgIn 0.25s ease;
-  }
-  @keyframes msgIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
-  .thread-msg.guest { margin-right: auto; }
-  .thread-msg.agent, .thread-msg.staff { margin-left: auto; }
-  .thread-role {
-    font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.04em;
-    margin-bottom: 4px; color: var(--text-faint);
-  }
-  .thread-msg.guest .thread-role { text-align: left; }
-  .thread-msg.agent .thread-role, .thread-msg.staff .thread-role { text-align: right; color: var(--teal); }
-  .thread-bubble {
-    padding: 12px 16px; border-radius: 14px; font-size: 14.5px; line-height: 1.5;
-  }
-  .thread-msg.guest .thread-bubble { background: var(--bg-card); border: 1px solid var(--border); border-bottom-left-radius: 4px; }
-  .thread-msg.agent .thread-bubble, .thread-msg.staff .thread-bubble { background: var(--navy); color: #fff; border-bottom-right-radius: 4px; }
-  .thread-translation {
-    font-size: 12.5px; color: var(--text-faint); font-style: italic; margin-top: 5px; padding: 0 4px;
-  }
-  .thread-msg.agent .thread-translation, .thread-msg.staff .thread-translation { text-align: right; }
-  .thread-tier {
-    display: inline-block; font-size: 10px; font-weight: 600; text-transform: uppercase;
-    letter-spacing: 0.03em; padding: 1px 7px; border-radius: 4px; margin-bottom: 4px;
-  }
-  .thread-tier.urgent { background: rgba(176,57,47,0.14); color: var(--danger); }
-  .thread-tier.needs_approval { background: rgba(217,119,6,0.15); color: #d97706; }
-  .thread-tier.human_requested { background: rgba(25,116,138,0.14); color: var(--teal); }
-  .thread-time { font-size: 11px; color: var(--text-faint); margin-top: 3px; }
-  .thread-msg.agent .thread-time, .thread-msg.staff .thread-time { text-align: right; }
+  .scroll { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 24px clamp(16px, 2.4vw, 28px); display: flex; flex-direction: column; gap: 14px; }
+  .msg { max-width: min(560px, 86%); align-self: flex-start; }
+  .msg.agent, .msg.staff { align-self: flex-end; }
+  .msg small { display: block; font-size: 14px; color: var(--muted); padding: 5px 8px 0; }
+  .msg.agent small, .msg.staff small { text-align: right; }
+  .bubble { padding: 12px 18px; border-radius: 24px 24px 24px 8px; background: var(--page); font-size: 17px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .agent .bubble, .staff .bubble { background: var(--navy); color: #fff; border-radius: 24px 24px 8px 24px; }
+  .note { align-self: center; }
+  .note .bubble { background: var(--citrus); border-radius: 24px; }
+  .urgent .bubble { background: #f7e3e1; }
 
-  .loading, .empty { text-align: center; padding: 60px 20px; color: var(--text-faint); font-size: 14px; }
+  .todo { width: 100%; border-radius: 26px; padding: 18px 20px; background: var(--mint); }
+  .todo.red { background: #f7e3e1; }
+  .todo h2 { font-size: 16px; letter-spacing: -.01em; }
+  .todo p { font-size: 18px; margin-top: 8px; line-height: 1.4; overflow-wrap: anywhere; white-space: pre-wrap; }
+  .todo .input { background-color: #fff; min-height: 110px; margin-top: 10px; resize: vertical; }
+  .todo div { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .todo .status { margin-top: 10px; }
 
-  footer {
-    border-top: 1px solid var(--border); padding: 14px 24px; background: var(--bg-card); flex-shrink: 0;
-  }
-  .reply-row { max-width: 640px; margin: 0 auto; display: flex; gap: 10px; }
-  .reply-row input {
-    flex: 1; padding: 11px 16px; font-size: 14px; font-family: inherit;
-    border: 1px solid var(--border-strong); border-radius: 22px; background: var(--bg);
-  }
-  .reply-row input:focus { outline: none; border-color: var(--teal); }
-  .reply-row button {
-    padding: 10px 22px; background: var(--navy); color: #fff; border: none; border-radius: 22px;
-    font-size: 14px; font-weight: 600; cursor: pointer; font-family: inherit; transition: background 0.2s ease;
-  }
-  .reply-row button:hover { background: var(--teal); }
-  .reply-row button:disabled { background: var(--text-faint); cursor: not-allowed; }
-  .reply-status { max-width: 640px; margin: 6px auto 0; font-size: 12.5px; color: var(--danger); text-align: center; }
+  .reply { display: flex; gap: 10px; padding: 12px clamp(12px, 2vw, 24px) max(14px, env(safe-area-inset-bottom)); }
+  .reply .input { border-radius: 26px; min-height: 52px; }
+  .send { width: 52px; height: 52px; border-radius: 26px; background: var(--citrus); display: grid; place-items: center; flex: none; transition: transform .12s ease-out; }
+  .send:active { transform: scale(.94); }
+  .send:disabled { opacity: .5; }
+  .talk > .status { padding: 0 28px; }
+  .empty { margin: auto; color: var(--muted); }
 </style>
 </head>
 <body>
 
-<header>
-  <a href="dashboard" class="back">&larr; Dashboard</a>
-  <div>
-    <div class="title">Conversation</div>
-    <div class="meta" id="headerMeta">Loading...</div>
-  </div>
-  <div class="header-spacer"></div>
-  <button class="refresh-btn" id="resumeAiBtn" style="display: none; background: rgba(217,119,6,0.25);" onclick="resumeAi()">&#9654; Resume AI</button>
-  <button class="refresh-btn" onclick="loadThread()">&#8635; Refresh</button>
-</header>
-
-<main>
-  <div class="thread-wrap" id="threadWrap">
-    <div class="loading">Loading conversation...</div>
-  </div>
+<main class="talk">
+  <header class="talk-top">
+    <a href="/dashboard#queue" class="back" aria-label="Back to the inbox"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 6l-6 6 6 6"/></svg></a>
+    <div>
+      <h1 id="who">Conversation</h1>
+      <p id="meta"></p>
+    </div>
+    <span class="ai" id="aiState"></span>
+    <button class="btn citrus small" id="resumeAiBtn" hidden>Turn AI on</button>
+  </header>
+  <div class="scroll" id="thread"><p class="empty">Loading...</p></div>
+  <p class="status err" id="replyStatus" role="status"></p>
+  <form class="reply" id="replyForm">
+    <input class="input" type="text" id="replyInput" aria-label="Your reply" autocomplete="off" spellcheck="true" enterkeyhint="send" placeholder="Write in English, the guest gets it in their language">
+    <button class="send" aria-label="Send"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button>
+  </form>
 </main>
 
-<footer>
-  <div class="reply-row">
-    <input type="text" id="replyInput" placeholder="Type a reply, sent in the guest's language automatically" autocorrect="on" autocapitalize="sentences" spellcheck="true">
-    <button id="replyBtn" onclick="sendReply()">Send</button>
-  </div>
-  <p class="reply-status" id="replyStatus"></p>
-</footer>
-
 <script>
-  const API_BASE = location.origin;
   const TOKEN = localStorage.getItem('ezicon_token');
   const params = new URLSearchParams(location.search);
   const conversationId = params.get('id');
+  const embedded = params.get('embed') === '1'; // shown inside the dashboard's inbox
+  document.body.classList.toggle('embed', embedded);
+  const $ = (id) => document.getElementById(id);
+  const thread = $('thread');
 
-  if (!TOKEN) {
-    window.location.href = 'signin';
-  }
+  if (!TOKEN) window.top.location.href = '/signin';
   if (!conversationId) {
-    document.getElementById('threadWrap').innerHTML = '<div class="empty">No conversation specified.</div>';
+    thread.innerHTML = '<p class="empty">No conversation chosen.</p>';
     throw new Error('missing conversation id');
   }
 
   async function api(path, opts = {}) {
-    const res = await fetch(`${API_BASE}${path}`, {
+    const res = await fetch(path, {
       ...opts,
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${TOKEN}`,
-        ...(opts.headers || {}),
-      },
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${TOKEN}` },
     });
-    if (res.status === 401) { window.location.href = 'signin'; throw new Error('session expired'); }
+    if (res.status === 401) { window.top.location.href = '/signin'; throw new Error('session expired'); }
     return res;
   }
 
-  const tierLabel = { urgent: 'Urgent', needs_approval: 'Needs attention', human_requested: 'Wants a human', itinerary: 'Trip planning', booking: 'Booking' };
-  const roleLabel = { guest: 'Guest', agent: 'Concierge', staff: 'Staff', note: 'Note for staff (guest did not see this)' };
+  const TIER = { urgent: 'Urgent', needs_approval: 'Needs your approval', human_requested: 'Wants a person', itinerary: 'Trip planning', booking: 'Booking' };
+  const ROLE = { agent: 'AI', staff: 'Your team', note: 'Note for staff, the guest did not see this' };
 
-  function escapeHtml(s) {
-    return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // The AI is told never to use markdown, but it doesn't always listen.
+  const stripMarkdown = (text) => String(text == null ? '' : text)
+    .replace(/\*\*(.*?)\*\*/g, '$1')
+    .replace(/\*(.*?)\*/g, '$1')
+    .replace(/^#{1,6}\s+/gm, '')
+    .replace(/^[-•]\s+/gm, '');
+  const languageName = (code) => { try { return code ? new Intl.DisplayNames(['en'], { type: 'language' }).of(code) : ''; } catch { return code; } };
+  const make = (tag, className, text) => { const el = document.createElement(tag); if (className) el.className = className; if (text) el.textContent = text; return el; };
+
+  let language = '';
+  let shown = '';        // what is on screen, so that polling only redraws changes
+  let editing = false;   // never redraw over a reply someone is changing
+
+  function drawMessage(m) {
+    const box = make('div', `msg ${m.role}${m.tier === 'urgent' && m.role === 'guest' ? ' urgent' : ''}`);
+    const bubble = make('div', 'bubble', stripMarkdown(m.content_original));
+    bubble.dir = 'auto';
+    box.append(bubble);
+    if (m.content_english && m.content_english !== m.content_original) box.append(make('small', '', `In English: ${stripMarkdown(m.content_english)}`));
+    const time = new Date(m.created_at).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    const tier = m.role === 'guest' || m.role === 'note' ? TIER[m.tier] : '';
+    box.append(make('small', '', [ROLE[m.role], tier, time].filter(Boolean).join(' · ')));
+    return box;
   }
 
-  // Same defense-in-depth as widget-ui.html: the classification prompt tells
-  // the LLM never to use markdown, but it doesn't always comply, so strip
-  // common artifacts rather than showing staff literal asterisks.
-  function stripMarkdown(text) {
-    return text
-      .replace(/\*\*(.*?)\*\*/g, '$1')
-      .replace(/\*(.*?)\*/g, '$1')
-      .replace(/^#{1,6}\s+/gm, '')
-      .replace(/^[-•]\s+/gm, '');
+  // What staff can do about a message that still waits for them.
+  function drawTodo(m) {
+    const box = make('section', `todo${m.tier === 'urgent' ? ' red' : ''}`);
+    const row = make('div');
+    const status = make('p', 'status err');
+    status.setAttribute('role', 'status');
+    const act = (label, className, path, body) => {
+      const b = make('button', `btn small ${className}`, label);
+      b.type = 'button';
+      b.addEventListener('click', async () => {
+        [...row.children].forEach(x => { x.disabled = true; });
+        status.textContent = '';
+        try {
+          const res = await api(`/dashboard/messages/${m.id}/${path}`, { method: 'POST', body: JSON.stringify(body ? body() : {}) });
+          if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || 'That did not work. Please try again.');
+          editing = false;
+          changed();
+        } catch (e) {
+          status.textContent = e.message;
+          [...row.children].forEach(x => { x.disabled = false; });
+        }
+      });
+      return b;
+    };
+    if (m.approval_draft) {
+      const text = make('p', '', stripMarkdown(m.approval_draft));
+      const field = make('textarea', 'input');
+      field.value = text.textContent;
+      field.hidden = true;
+      field.setAttribute('aria-label', 'Reply to the guest');
+      const edit = make('button', 'btn line small', 'Edit');
+      edit.type = 'button';
+      edit.addEventListener('click', () => { editing = true; text.hidden = true; field.hidden = false; edit.remove(); field.focus(); });
+      row.append(act(language && language !== 'English' ? `Send in ${language}` : 'Send', '', 'approve', () => (field.hidden ? {} : { editedText: field.value })),
+        edit, act('Dismiss', 'line', 'dismiss'));
+      box.append(make('h2', '', 'The AI wrote this. Send it?'), text, field);
+    } else {
+      box.append(make('h2', '', m.tier === 'urgent' ? 'This needs someone now.' : m.tier === 'human_requested' ? 'This guest wants to talk to a person.' : 'The AI had no answer for this.'),
+        make('p', '', 'Reply below, or mark it as done when you have helped the guest.'));
+      row.append(act('Mark as done', '', 'dismiss'));
+    }
+    box.append(row, status);
+    return box;
   }
 
   async function loadThread() {
-    const wrap = document.getElementById('threadWrap');
+    if (editing) return;
     try {
-      const res = await api(`/dashboard/conversations/${conversationId}/messages`);
+      const res = await api(`/dashboard/conversations/${encodeURIComponent(conversationId)}/messages`);
       const data = await res.json();
       const messages = data.messages || [];
-
-      document.getElementById('resumeAiBtn').style.display = data.aiPaused ? 'inline-block' : 'none';
-
-      if (!messages.length) {
-        wrap.innerHTML = '<div class="empty">No messages in this conversation yet.</div>';
-        document.getElementById('headerMeta').textContent = 'Empty conversation';
-        return;
-      }
-
-      const first = messages[0];
-      const channel = (first.channel || 'web').toUpperCase();
-      const lang = first.guest_language ? first.guest_language.toUpperCase() : null;
-      document.getElementById('headerMeta').textContent = `${channel}${lang ? ' · ' + lang : ''} · ${messages.length} message${messages.length === 1 ? '' : 's'}`;
-
-      wrap.innerHTML = messages.map(m => {
-        const tierBadge = ((m.role === 'guest' || m.role === 'note') && m.tier && tierLabel[m.tier])
-          ? `<div class="thread-tier ${m.tier}">${tierLabel[m.tier]}</div>` : '';
-        const translation = (m.content_english && m.content_english !== m.content_original)
-          ? `<div class="thread-translation">&rarr; ${escapeHtml(stripMarkdown(m.content_english))}</div>` : '';
-        const time = new Date(m.created_at).toLocaleString([], {month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'});
-        return `
-          <div class="thread-msg ${m.role}">
-            <div class="thread-role">${roleLabel[m.role] || m.role}</div>
-            ${tierBadge}
-            <div class="thread-bubble">${escapeHtml(stripMarkdown(m.content_original))}</div>
-            ${translation}
-            <div class="thread-time">${time}</div>
-          </div>`;
-      }).join('');
-
-      document.querySelector('main').scrollTop = document.querySelector('main').scrollHeight;
+      const now = JSON.stringify([data.aiPaused, messages.map(m => [m.id, m.approval_status])]);
+      if (now === shown || editing) return;
+      shown = now;
+      language = languageName(data.language);
+      $('who').textContent = `Guest ${String(data.guestSession || '').replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase()}`;
+      $('meta').textContent = [data.channel === 'whatsapp' ? 'WhatsApp' : 'Website chat', language && `writes in ${language}`].filter(Boolean).join(' · ');
+      $('aiState').textContent = data.aiPaused ? '' : 'AI is on';
+      $('resumeAiBtn').hidden = !data.aiPaused;
+      const parts = messages.flatMap(m => (m.approval_status === 'pending' ? [drawMessage(m), drawTodo(m)] : [drawMessage(m)]));
+      thread.replaceChildren(...(parts.length ? parts : [make('p', 'empty', 'No messages yet.')]));
+      thread.scrollTop = thread.scrollHeight;
     } catch (e) {
-      wrap.innerHTML = '<div class="empty">Failed to load this conversation.</div>';
+      if (!shown) thread.replaceChildren(make('p', 'empty', 'This conversation did not load. Please try again.'));
     }
   }
 
-  async function resumeAi() {
-    try {
-      const res = await api(`/dashboard/conversations/${conversationId}/resume-ai`, {method: 'POST'});
-      if (!res.ok) throw new Error('Failed to resume');
-      loadThread();
-    } catch (e) {
-      alert('Failed to resume AI: ' + e.message);
-    }
+  function changed() {
+    if (embedded) window.parent.postMessage('conversation-changed', location.origin);
+    return loadThread();
   }
 
-  async function sendReply() {
-    const input = document.getElementById('replyInput');
-    const btn = document.getElementById('replyBtn');
-    const status = document.getElementById('replyStatus');
+  $('resumeAiBtn').addEventListener('click', async () => {
+    const res = await api(`/dashboard/conversations/${encodeURIComponent(conversationId)}/resume-ai`, { method: 'POST' }).catch(() => null);
+    if (res && res.ok) changed();
+    else $('replyStatus').textContent = 'That did not work. Please try again.';
+  });
+
+  $('replyForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const input = $('replyInput');
     const text = input.value.trim();
     if (!text) return;
-    btn.disabled = true;
-    input.disabled = true;
-    status.textContent = '';
+    const btn = e.target.querySelector('.send');
+    btn.disabled = input.disabled = true;
+    $('replyStatus').textContent = '';
     try {
-      const res = await api(`/dashboard/conversations/${conversationId}/reply`, {
-        method: 'POST', body: JSON.stringify({ text }),
-      });
-      if (!res.ok) throw new Error((res.status === 502 && (await res.json()).error) || 'Failed to send. Please try again.');
+      const res = await api(`/dashboard/conversations/${encodeURIComponent(conversationId)}/reply`, { method: 'POST', body: JSON.stringify({ text }) });
+      if (!res.ok) throw new Error((res.status === 502 && (await res.json()).error) || 'Your reply was not sent. Please try again.');
       input.value = '';
-      await loadThread();
-    } catch (e) {
-      status.textContent = e.message;
-    } finally {
-      btn.disabled = false;
-      input.disabled = false;
-      input.focus();
+      await changed();
+    } catch (err) {
+      $('replyStatus').textContent = err.message;
     }
-  }
-
-  document.getElementById('replyInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') sendReply(); });
+    btn.disabled = input.disabled = false;
+    input.focus();
+  });
 
   loadThread();
-  // Light polling so a manager watching this page sees new guest activity
-  // without manually refreshing.
+  // New guest messages show up without a refresh.
   setInterval(loadThread, 15000);
 </script>
-
 </body>
 </html>

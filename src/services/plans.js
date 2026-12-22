@@ -1,11 +1,16 @@
 // Plan definitions and enforcement. Every paid call goes through checkAndTick()
 // which increments usage BEFORE any LLM/translation/STT/TTS spend happens.
 
+const { TRIAL_DAYS } = require('../../public/pricing');
+
+// One plan is sold: 'standard', or 'premium' when it includes spoken replies.
+// New hotels start on 'trial', which has everything. 'free' is only for hotels
+// that signed up while there was a free plan.
 const PLAN_LIMITS = {
   free:     { messagesPerMonth: 150,      voice: false, languages: 1 },
   standard: { messagesPerMonth: Infinity, voice: false, languages: Infinity },
   premium:  { messagesPerMonth: Infinity, voice: true,  languages: Infinity },
-  trial:    { messagesPerMonth: Infinity, voice: true,  languages: Infinity, trialDays: 7 },
+  trial:    { messagesPerMonth: Infinity, voice: true,  languages: Infinity, trialDays: TRIAL_DAYS },
 };
 
 function getPlan(hotel) {
@@ -50,4 +55,11 @@ async function tickUsage(query, hotelId) {
   );
 }
 
-module.exports = { PLAN_LIMITS, getPlan, checkLimit, tickUsage };
+// Cleans what the browser sent. null when there is no usable number of rooms.
+function readPlanChoice(choice) {
+  const rooms = Number(choice?.rooms);
+  if (!Number.isInteger(rooms) || rooms < 1 || rooms > 5000) return null;
+  return { rooms, voice: choice.voice === true, yearly: choice.yearly === true };
+}
+
+module.exports = { PLAN_LIMITS, readPlanChoice, getPlan, checkLimit, tickUsage };
