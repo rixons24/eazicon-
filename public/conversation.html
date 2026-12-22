@@ -62,7 +62,7 @@
       <p id="meta"></p>
     </div>
     <span class="ai" id="aiState"></span>
-    <button class="btn citrus small" id="resumeAiBtn" hidden>Turn AI on</button>
+    <button class="btn citrus small" id="resumeAiBtn" hidden>Turn your agent on</button>
   </header>
   <div class="scroll" id="thread"><p class="empty">Loading...</p></div>
   <p class="status err" id="replyStatus" role="status"></p>
@@ -97,7 +97,7 @@
   }
 
   const TIER = { urgent: 'Urgent', needs_approval: 'Needs your approval', human_requested: 'Wants a person', itinerary: 'Trip planning', booking: 'Booking' };
-  const ROLE = { agent: 'AI', staff: 'Your team', note: 'Note for staff, the guest did not see this' };
+  const ROLE = { agent: 'Your agent', staff: 'Your team', note: 'Note for staff, the guest did not see this' };
 
   // The AI is told never to use markdown, but it doesn't always listen.
   const stripMarkdown = (text) => String(text == null ? '' : text)
@@ -159,9 +159,9 @@
       edit.addEventListener('click', () => { editing = true; text.hidden = true; field.hidden = false; edit.remove(); field.focus(); });
       row.append(act(language && language !== 'English' ? `Send in ${language}` : 'Send', '', 'approve', () => (field.hidden ? {} : { editedText: field.value })),
         edit, act('Dismiss', 'line', 'dismiss'));
-      box.append(make('h2', '', 'The AI wrote this. Send it?'), text, field);
+      box.append(make('h2', '', 'Your agent wrote this. Send it?'), text, field);
     } else {
-      box.append(make('h2', '', m.tier === 'urgent' ? 'This needs someone now.' : m.tier === 'human_requested' ? 'This guest wants to talk to a person.' : 'The AI had no answer for this.'),
+      box.append(make('h2', '', m.tier === 'urgent' ? 'This needs someone now.' : m.tier === 'human_requested' ? 'This guest wants to talk to a person.' : 'Your agent had no answer for this.'),
         make('p', '', 'Reply below, or mark it as done when you have helped the guest.'));
       row.append(act('Mark as done', '', 'dismiss'));
     }
@@ -181,7 +181,7 @@
       language = languageName(data.language);
       $('who').textContent = `Guest ${String(data.guestSession || '').replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase()}`;
       $('meta').textContent = [data.channel === 'whatsapp' ? 'WhatsApp' : 'Website chat', language && `writes in ${language}`].filter(Boolean).join(' · ');
-      $('aiState').textContent = data.aiPaused ? '' : 'AI is on';
+      $('aiState').textContent = data.aiPaused ? '' : 'Your agent is on';
       $('resumeAiBtn').hidden = !data.aiPaused;
       const parts = messages.flatMap(m => (m.approval_status === 'pending' ? [drawMessage(m), drawTodo(m)] : [drawMessage(m)]));
       thread.replaceChildren(...(parts.length ? parts : [make('p', 'empty', 'No messages yet.')]));
