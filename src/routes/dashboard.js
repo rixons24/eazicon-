@@ -431,17 +431,19 @@ router.get('/hotels/:hotelId/queue', async (req, res) => {
      GROUP BY tier`,
     [hotel.id]
   );
-  // What guests wrote in the last 24 hours, and how much of it the AI handled alone.
+  // What guests wrote in the last 24 hours, by how it was handled.
   const { rows: day } = await query(
-    `SELECT COUNT(*)::int AS total,
-            (COUNT(*) FILTER (WHERE m.tier IN ('auto', 'itinerary', 'booking')))::int AS by_ai
+    `SELECT CASE WHEN m.tier IN ('auto', 'itinerary', 'booking') THEN 'auto'
+                 WHEN m.tier IN ('urgent', 'human_requested') THEN m.tier ELSE 'needs_approval' END AS kind,
+            COUNT(*)::int AS count
      FROM messages m
      JOIN conversations c ON c.id = m.conversation_id
-     WHERE c.hotel_id = $1 AND m.role = 'guest' AND m.created_at > NOW() - INTERVAL '24 hours'`,
+     WHERE c.hotel_id = $1 AND m.role = 'guest' AND m.created_at > NOW() - INTERVAL '24 hours'
+     GROUP BY kind`,
     [hotel.id]
   );
   res.json({
-    day: { total: day[0].total, byAi: day[0].by_ai },
+    day: Object.fromEntries(day.map(r => [r.kind, r.count])),
     messages: rows,
     counts: Object.fromEntries(recentRows.map(r => [r.tier, parseInt(r.count, 10)])),
     pendingCounts: Object.fromEntries(pendingRows.map(r => [r.tier, parseInt(r.count, 10)])),
