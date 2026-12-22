@@ -382,6 +382,28 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
     assert.equal((await hotelRow(hotelId)).usage_messages_month, 1);
   });
 
+  await t.test('saved rooms, answers, questions and operators can be edited, only by their hotel', async () => {
+    const other = (await call('POST', '/auth/signup', { email: `o${Date.now()}@example.com`, password: 'password1', propertyName: 'Other Hotel' })).body;
+    const cases = [
+      ['rooms', 'room_types', { name: 'Twin', price: 50, currency: 'USD', maxGuests: 2, quantity: 1 }, { name: 'Twin deluxe', price: '', currency: 'EUR', maxGuests: 3, quantity: 4 }, { name: 'Twin deluxe', price: null, currency: 'EUR', max_guests: 3, quantity: 4 }],
+      ['knowledge', 'knowledge_entries', { question: 'Is there a gym?', answer: 'No.' }, { question: 'Is there a gym?', answer: 'Yes, from 6.', keywords: ['fitness'] }, { answer: 'Yes, from 6.', keywords: ['fitness'] }],
+      ['discovery-questions', 'discovery_questions', { question: 'Any allergies?' }, { question: 'Any food allergies?' }, { question: 'Any food allergies?' }],
+      ['operators', 'operators', { name: 'Old name', category: 'spa', tags: ['spa', 'relax'], price: 20 }, { name: 'New name', category: 'spa', price: 25, partnered: true, durationDays: 2 }, { name: 'New name', price: '25.00', partnered: true, duration_days: 2, tags: ['spa', 'relax'] }],
+    ];
+    for (const [path, table, first, change, saved] of cases) {
+      const { id } = (await call('POST', `/dashboard/hotels/${hotelId}/${path}`, first, token)).body;
+      const row = async () => (await db.query(`SELECT * FROM ${table} WHERE id = $1`, [id])).rows[0];
+      const before = await row();
+      assert.equal((await call('PATCH', `/dashboard/${path}/${id}`, change, other.token)).status, 404, path);
+      assert.equal((await call('PATCH', `/dashboard/${path}/${id}`, {}, token)).status, 400, path);
+      assert.deepEqual(await row(), before, path);
+      assert.equal((await call('PATCH', `/dashboard/${path}/${id}`, change, token)).status, 200, path);
+      const after = await row();
+      for (const key in saved) assert.deepEqual(after[key], saved[key], `${path} ${key}`);
+      assert.equal((await call('DELETE', `/dashboard/${path}/${id}`, null, token)).status, 200, path);
+    }
+  });
+
   await t.test('every table has row level security on', async () => {
     const { rows } = await db.query("SELECT relname FROM pg_class WHERE relkind='r' AND relnamespace='public'::regnamespace AND NOT relrowsecurity");
     assert.deepEqual(rows, []);

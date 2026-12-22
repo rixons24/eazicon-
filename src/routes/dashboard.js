@@ -166,14 +166,33 @@ router.get('/hotels/:hotelId/knowledge', async (req, res) => {
 router.post('/hotels/:hotelId/knowledge', async (req, res) => {
   const hotel = await ownedHotel(req.account.accountId, req.params.hotelId);
   if (!hotel) return res.status(404).json({ error: 'not found' });
-  const { question, answer, keywords } = req.body;
-  if (!question || !answer) return res.status(400).json({ error: 'question and answer required' });
+  const entry = readEntry(req.body);
+  if (!entry) return res.status(400).json({ error: 'Question and answer are both required.' });
   const id = nanoid(12);
   await query(
     'INSERT INTO knowledge_entries (id, hotel_id, question, answer, keywords) VALUES ($1, $2, $3, $4, $5)',
-    [id, hotel.id, question, answer, keywords || []]
+    [id, hotel.id, entry.question, entry.answer, entry.keywords]
   );
   res.json({ id });
+});
+
+function readEntry(body) {
+  const question = String(body.question || '').trim();
+  const answer = String(body.answer || '').trim();
+  const keywords = Array.isArray(body.keywords) ? body.keywords.map(k => String(k).trim()).filter(Boolean) : [];
+  return question && answer ? { question, answer, keywords } : null;
+}
+
+router.patch('/knowledge/:entryId', async (req, res) => {
+  const entry = readEntry(req.body);
+  if (!entry) return res.status(400).json({ error: 'Question and answer are both required.' });
+  const { rows } = await query(
+    `UPDATE knowledge_entries SET question = $3, answer = $4, keywords = $5 WHERE id = $1
+     AND hotel_id IN (SELECT id FROM hotels WHERE account_id = $2) RETURNING id`,
+    [req.params.entryId, req.account.accountId, entry.question, entry.answer, entry.keywords]
+  );
+  if (!rows[0]) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true });
 });
 
 router.delete('/knowledge/:entryId', async (req, res) => {
@@ -234,25 +253,44 @@ router.get('/hotels/:hotelId/rooms', async (req, res) => {
   res.json({ rooms: rows });
 });
 
+// Returns { error } when something is missing or impossible.
+function readRoom(body) {
+  const name = String(body.name || '').trim().slice(0, 80);
+  const description = String(body.description || '').trim().slice(0, 300) || null;
+  const whole = (v, max) => (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= max ? Number(v) : null);
+  const maxGuests = whole(body.maxGuests, 20);
+  const quantity = whole(body.quantity, 500);
+  const noPrice = body.price === null || body.price === undefined || body.price === '';
+  const price = noPrice ? null : Number(body.price);
+  const currency = ['USD', 'EUR', 'TZS'].includes(body.currency) ? body.currency : 'USD';
+  if (!name) return { error: 'Give the room a name.' };
+  if (!maxGuests || !quantity) return { error: 'Enter how many guests fit and how many rooms you have.' };
+  if (price !== null && !(price >= 0 && price < 1e9)) return { error: 'Enter a valid price.' };
+  return { values: [name, description, price, currency, maxGuests, quantity] };
+}
+
 router.post('/hotels/:hotelId/rooms', async (req, res) => {
   const hotel = await ownedHotel(req.account.accountId, req.params.hotelId);
   if (!hotel) return res.status(404).json({ error: 'not found' });
-  const name = String(req.body.name || '').trim().slice(0, 80);
-  const description = String(req.body.description || '').trim().slice(0, 300) || null;
-  const whole = (v, max) => (Number.isInteger(Number(v)) && Number(v) >= 1 && Number(v) <= max ? Number(v) : null);
-  const maxGuests = whole(req.body.maxGuests, 20);
-  const quantity = whole(req.body.quantity, 500);
-  const noPrice = req.body.price === null || req.body.price === undefined || req.body.price === '';
-  const price = noPrice ? null : Number(req.body.price);
-  const currency = ['USD', 'EUR', 'TZS'].includes(req.body.currency) ? req.body.currency : 'USD';
-  if (!name) return res.status(400).json({ error: 'Give the room a name.' });
-  if (!maxGuests || !quantity) return res.status(400).json({ error: 'Enter how many guests fit and how many rooms you have.' });
-  if (price !== null && !(price >= 0 && price < 1e9)) return res.status(400).json({ error: 'Enter a valid price.' });
+  const { error, values } = readRoom(req.body);
+  if (error) return res.status(400).json({ error });
   const id = nanoid(12);
   await query(
     `INSERT INTO room_types (id, hotel_id, name, description, price, currency, max_guests, quantity)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [id, hotel.id, name, description, price, currency, maxGuests, quantity]);
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`, [id, hotel.id, ...values]);
   res.json({ id });
+});
+
+// Bookings keep the room name and price they were made with.
+router.patch('/rooms/:roomId', async (req, res) => {
+  const { error, values } = readRoom(req.body);
+  if (error) return res.status(400).json({ error });
+  const { rows } = await query(
+    `UPDATE room_types SET name = $3, description = $4, price = $5, currency = $6, max_guests = $7, quantity = $8
+     WHERE id = $1 AND active AND hotel_id IN (SELECT id FROM hotels WHERE account_id = $2) RETURNING id`,
+    [req.params.roomId, req.account.accountId, ...values]);
+  if (!rows[0]) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true });
 });
 
 // Hidden rather than deleted: past bookings still point to it.
@@ -284,6 +322,19 @@ router.post('/hotels/:hotelId/operators', async (req, res) => {
     [id, hotel.id, name, category, tags || [category], price || null, !!partnered, tier || null, durationDays || 1]
   );
   res.json({ id });
+});
+
+router.patch('/operators/:operatorId', async (req, res) => {
+  const { name, category, price, partnered, tier, durationDays } = req.body;
+  if (!name || !category) return res.status(400).json({ error: 'name and category required' });
+  const { rows } = await query(
+    `UPDATE operators SET name = $3, tags = CASE WHEN category = $4 THEN tags ELSE ARRAY[$4::text] END, category = $4,
+       price = $5, partnered = $6, tier = $7, duration_days = $8
+     WHERE id = $1 AND hotel_id IN (SELECT id FROM hotels WHERE account_id = $2) RETURNING id`,
+    [req.params.operatorId, req.account.accountId, name, category, price || null, !!partnered, tier || null, durationDays || 1]
+  );
+  if (!rows[0]) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true });
 });
 
 router.delete('/operators/:operatorId', async (req, res) => {
@@ -321,6 +372,18 @@ router.post('/hotels/:hotelId/discovery-questions', async (req, res) => {
     [id, hotel.id, question.trim(), parseInt(countRows[0].count, 10)]
   );
   res.json({ id });
+});
+
+router.patch('/discovery-questions/:questionId', async (req, res) => {
+  const question = String(req.body.question || '').trim();
+  if (!question) return res.status(400).json({ error: 'question required' });
+  const { rows } = await query(
+    `UPDATE discovery_questions SET question = $3 WHERE id = $1
+     AND hotel_id IN (SELECT id FROM hotels WHERE account_id = $2) RETURNING id`,
+    [req.params.questionId, req.account.accountId, question]
+  );
+  if (!rows[0]) return res.status(404).json({ error: 'not found' });
+  res.json({ ok: true });
 });
 
 router.delete('/discovery-questions/:questionId', async (req, res) => {
