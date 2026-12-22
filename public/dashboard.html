@@ -230,7 +230,7 @@
       <div class="notice" id="planNotice" hidden><b></b><button class="btn small" onclick="openPlan()">See your plan</button></div>
       <div class="over">
         <div class="box dark">
-          <h3>Answered by AI</h3>
+          <h3>Answered by your agent</h3>
           <div class="gauge">
             <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="gaugeArc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
             <div><strong id="gaugePct">0%</strong><span id="gaugeText"></span></div>
@@ -264,7 +264,7 @@
             <button class="chip" data-tier="urgent">Urgent</button>
             <button class="chip" data-tier="human_requested">Wants a person</button>
             <button class="chip" data-tier="needs_approval">To approve</button>
-            <button class="chip" data-tier="auto">Answered by AI</button>
+            <button class="chip" data-tier="auto">Answered by your agent</button>
           </div>
           <div class="bulk-bar" id="bulkBar">
             <label><input type="checkbox" id="selectAllQueue" onchange="toggleSelectAll(this.checked)">Select all</label>
@@ -281,7 +281,7 @@
       <div class="panel-head">
         <div>
           <h2>Knowledge base</h2>
-          <p>Your concierge answers these by itself, without asking you first.</p>
+          <p>Your agent answers these by itself, without asking you first.</p>
         </div>
       </div>
       <div class="box">
@@ -306,7 +306,7 @@
       <div class="panel-head">
         <div>
           <h3>First question to new guests</h3>
-          <p>Your concierge asks this once, in a new guest's first conversation. For example, about allergies before the first meal.</p>
+          <p>Your agent asks this once, in a new guest's first conversation. For example, about allergies before the first meal.</p>
         </div>
       </div>
       <div class="box">
@@ -326,7 +326,7 @@
       <div class="panel-head">
         <div>
           <h2>Operators</h2>
-          <p>Tours and activities your concierge suggests to guests. Partners come first.</p>
+          <p>Tours and activities your agent suggests to guests. Partners come first.</p>
         </div>
       </div>
       <div class="box">
@@ -526,7 +526,7 @@
             </div>
           </div>
           <div class="field">
-            <label for="setAgentName">Assistant name <small>(guests see it at the top of the chat)</small></label>
+            <label for="setAgentName">Agent name <small>(guests see it at the top of the chat)</small></label>
             <input type="text" id="setAgentName" placeholder="Defaults to “[Your Hotel] Assistant”" oninput="updatePreview()">
           </div>
           <div class="field">
@@ -904,7 +904,7 @@
   let queueFilterTier = null; // null shows everything that waits for an answer
   let openConversationId = null;
   const wideScreen = matchMedia('(min-width: 1000px)');
-  const TIER_LABEL = { auto: 'Answered by AI', needs_approval: 'Approve a reply', urgent: 'Urgent', human_requested: 'Wants a person' };
+  const TIER_LABEL = { auto: 'Answered by your agent', needs_approval: 'Approve a reply', urgent: 'Urgent', human_requested: 'Wants a person' };
   const TIER_ICON = { needs_approval: 'pencil', urgent: 'alert', human_requested: 'person' };
   const TIER_ORDER = ['urgent', 'human_requested', 'needs_approval'];
   const icon = (name) => `<svg class="icon" aria-hidden="true"><use href="#i-${name}"/></svg>`;
@@ -955,7 +955,7 @@
           <span class="round ${escapeHtml(m.tier || 'auto')}">${icon(TIER_ICON[m.tier] || 'check')}</span>
           <span><b>${escapeHtml(inEnglish(m))}</b><small>${escapeHtml(describe(m))}${ids.length > 1 && !auto ? ` · ${ids.length} messages` : ''}</small></span>
         </button>
-      </div>`).join('') : `<div class="list-empty">${auto ? 'Nothing answered by the AI yet.' : 'Nothing is waiting for you.'}</div>`;
+      </div>`).join('') : `<div class="list-empty">${auto ? 'Nothing answered by your agent yet.' : 'Nothing is waiting for you.'}</div>`;
     updateBulkBar();
   }
 
@@ -992,7 +992,7 @@
     // The newest question the AI needed help with is a good one to teach it.
     const hard = pendingOf(messages).find(m => m.tier === 'needs_approval');
     const box = document.getElementById('overviewTeach');
-    box.innerHTML = `<h3>Teach the AI</h3><p class="muted">${hard ? 'A guest asked this and the AI needed your help.' : 'Add an answer once, and the AI gives it to every guest in their own language.'}</p>
+    box.innerHTML = `<h3>Teach your agent</h3><p class="muted">${hard ? 'A guest asked this and your agent needed your help.' : 'Add an answer once, and your agent gives it to every guest in their own language.'}</p>
       ${hard ? '<blockquote></blockquote>' : ''}<button class="btn citrus">Add an answer</button>`;
     if (hard) box.querySelector('blockquote').textContent = inEnglish(hard);
     box.querySelector('button').addEventListener('click', () => {
@@ -1020,7 +1020,7 @@
     notice.hidden = left === null || left > 7;
     if (!notice.hidden) notice.querySelector('b').textContent = left > 0
       ? `Your free month ends in ${left} ${left === 1 ? 'day' : 'days'}.`
-      : 'Your free month has ended. Messages still reach you, but the AI no longer answers.';
+      : 'Your free month has ended. Messages still reach you, but your agent no longer answers.';
     try {
       const res = await api(`/dashboard/hotels/${h.id}/insights?range=week`);
       renderBarList('overviewLanguages', ((await res.json()).topLanguages || []).slice(0, 5), LANGUAGE_NAMES);
@@ -1065,7 +1065,7 @@
       const data = await res.json();
       const list = document.getElementById('kbList');
       if (!data.entries.length) {
-        list.innerHTML = '<div class="list-empty">No entries yet. Add answers for common guest questions so the concierge can respond instantly.</div>';
+        list.innerHTML = '<div class="list-empty">No entries yet. Add answers for common guest questions so your agent can respond instantly.</div>';
         return;
       }
       list.innerHTML = data.entries.map(e => `
@@ -1121,7 +1121,7 @@
       const data = await res.json();
       const list = document.getElementById('dqList');
       if (!data.questions.length) {
-        list.innerHTML = '<div class="list-empty">No discovery question set yet. The concierge will only respond reactively until you add one.</div>';
+        list.innerHTML = '<div class="list-empty">No discovery question set yet. Your agent will only respond reactively until you add one.</div>';
         return;
       }
       list.innerHTML = data.questions.map(q => `
@@ -1171,7 +1171,7 @@
       const data = await res.json();
       const list = document.getElementById('opList');
       if (!data.operators.length) {
-        list.innerHTML = '<div class="list-empty">No operators yet. Add your partnered tour and activity providers so the concierge can build itineraries.</div>';
+        list.innerHTML = '<div class="list-empty">No operators yet. Add your partnered tour and activity providers so your agent can build itineraries.</div>';
         return;
       }
       list.innerHTML = data.operators.map(o => `
