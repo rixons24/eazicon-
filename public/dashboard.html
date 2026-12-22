@@ -88,14 +88,27 @@
   @media (max-width: 1180px) { .over { grid-template-columns: repeat(2, minmax(0, 1fr)); } .over .waiting { grid-column: 1 / -1; order: -1; } }
   @media (max-width: 700px) { .over { grid-template-columns: minmax(0, 1fr); gap: 12px; } }
   .gauge { position: relative; width: min(210px, 100%); margin: 6px auto 22px; }
-  .gauge svg { display: block; width: 100%; transform: rotate(-90deg); fill: none; stroke-width: 11; }
+  .gauge svg { display: block; width: 100%; transform: rotate(-90deg); fill: none; stroke-width: 11; overflow: visible; }
   .gauge circle { stroke: #2b4c66; }
-  .gauge circle + circle { stroke: var(--citrus); stroke-linecap: round; transition: stroke-dashoffset .6s var(--ease); }
-  .gauge div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .gauge .part { stroke-linecap: round; cursor: pointer; transition: stroke-dasharray .5s var(--ease), stroke-dashoffset .5s var(--ease), opacity .16s ease-out, stroke-width .16s ease-out; }
+  .gauge .part.off { opacity: .3; }
+  .gauge .part.on { stroke-width: 14; }
+  .gauge div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
   .gauge strong { font-size: 46px; font-weight: 600; letter-spacing: -.05em; line-height: 1; }
   .gauge span { font-size: 15px; color: #bcd0dc; margin-top: 6px; }
-  .line-btn { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 48px; padding: 0; border-top: 1px solid #2b4c66; font-size: 16px; text-align: left; }
-  .line-btn b { font-size: 18px; font-weight: 600; }
+  .ring-info { min-height: 220px; }
+  .ring-info :focus-visible { outline-color: var(--mint); }
+  .line-btn { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 24px; gap: 12px; align-items: center; width: 100%; min-height: 49px; border-top: 1px solid #2b4c66; font-size: 16px; text-align: left; }
+  .line-btn b { font-size: 18px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
+  .line-btn small, .ring-info p { font-size: 14px; color: #bcd0dc; }
+  .dot { width: 12px; height: 12px; border-radius: 6px; }
+  .ring-back { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; border-top: 1px solid #2b4c66; font-weight: 600; text-align: left; }
+  .ring-back .icon { margin-left: auto; }
+  .ring-info p { margin-bottom: 8px; }
+  .ring-msg { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 44px; padding: 0 14px; margin-bottom: 6px; border-radius: 16px; background: #153c58; font-size: 15px; text-align: left; }
+  .ring-msg span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .ring-msg small { color: #bcd0dc; }
+  .ring-open { min-height: 44px; font-size: 15px; font-weight: 600; color: var(--citrus); }
   .row { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
   .ask { display: grid; grid-template-columns: 46px minmax(0, 1fr) 20px; gap: 14px; align-items: center; width: 100%; text-align: left; padding: 14px 0; border-top: 1px solid var(--line); }
   .ask b { display: block; font-weight: 600; font-size: 17px; letter-spacing: -.015em; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -200,14 +213,16 @@
 
   @media (hover: hover) and (pointer: fine) {
     .tab-btn:not(.active):hover, .chip:not([aria-pressed=true]):hover { background: #d5e8f0; }
-    .line-btn:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    .gauge .part:hover { stroke-width: 14; }
+    .ring-msg:hover { background: #1d4763; }
+    .line-btn:hover > span:nth-child(2), .ring-open:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
     .ask:hover b, .conv button:hover b { color: var(--navy-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   }
 </style>
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3M15 8l4 4-4 4M19 12H10"/></symbol><symbol id="i-overview" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.500-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h5l1.500 2.500h3L15 13h5"/></symbol><symbol id="i-bookings" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol><symbol id="i-rooms" viewBox="0 0 24 24"><path d="M3 18v-11M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.500" r="1.500"/></symbol><symbol id="i-knowledge" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/></symbol><symbol id="i-operators" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></symbol><symbol id="i-guests" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c.5-4 3-6 6-6s5.500 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c1.800.8 2.800 2.600 3 5.500"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.500l8 6 8-6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c.6-4 3.400-6 7-6s6.400 2 7 6"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4L3 19h18zM12 10v4M12 16.700v.1"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 15L15.500 4.500l4 4L9 19l-5 1z"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.400-4.200A8 8 0 1 1 8.600 18.700z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3M15 8l4 4-4 4M19 12H10"/></symbol><symbol id="i-overview" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.500-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h5l1.500 2.500h3L15 13h5"/></symbol><symbol id="i-bookings" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol><symbol id="i-rooms" viewBox="0 0 24 24"><path d="M3 18v-11M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.500" r="1.500"/></symbol><symbol id="i-knowledge" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/></symbol><symbol id="i-operators" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></symbol><symbol id="i-guests" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c.5-4 3-6 6-6s5.500 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c1.800.8 2.800 2.600 3 5.500"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.500l8 6 8-6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c.6-4 3.400-6 7-6s6.400 2 7 6"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4L3 19h18zM12 10v4M12 16.700v.1"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 15L15.500 4.500l4 4L9 19l-5 1z"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.400-4.200A8 8 0 1 1 8.600 18.700z"/></symbol></svg>
 
 <div id="appShell" class="app" hidden>
   <header class="app-top">
@@ -241,14 +256,12 @@
       <div class="notice" id="planNotice" hidden><b></b><button class="btn small" onclick="openPlan()">See your plan</button></div>
       <div class="over">
         <div class="box dark">
-          <h3>Answered by your agent</h3>
+          <h3>Last 24 hours</h3>
           <div class="gauge">
-            <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="gaugeArc" cx="60" cy="60" r="52" stroke-dasharray="326.7" stroke-dashoffset="326.7"/></svg>
-            <div><strong id="gaugePct">0%</strong><span id="gaugeText"></span></div>
+            <svg viewBox="0 0 120 120" aria-hidden="true" id="ring"><circle cx="60" cy="60" r="52"/></svg>
+            <div><strong id="ringNumber"></strong><span id="ringText"></span></div>
           </div>
-          <button class="line-btn" onclick="filterQueueByTier('needs_approval')">Needs your approval<b id="stat-approve">0</b></button>
-          <button class="line-btn" onclick="filterQueueByTier('urgent')">Urgent<b id="stat-urgent">0</b></button>
-          <button class="line-btn" onclick="filterQueueByTier('human_requested')">Wants a person<b id="stat-human">0</b></button>
+          <div class="ring-info" id="ringInfo"></div>
         </div>
         <div class="box waiting">
           <div class="row"><h3>Waiting for you</h3><button class="btn pale small" onclick="filterQueueByTier(null)">Open inbox</button></div>
@@ -716,6 +729,7 @@
       // Reload the active tab's data for the new hotel
       const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
       openConversationId = null;
+      ringOpen = null;
       showThread();
       for (const kind in FORMS) { FORMS[kind].items = []; editItem(kind, null); }
       switchTab(activeTab || 'overview');
@@ -749,14 +763,9 @@
       const data = await res.json();
       latestQueueMessages = data.messages || [];
       const pending = data.pendingCounts || {};
-      const day = data.day || { total: 0, byAi: 0 };
-      const share = day.total ? Math.round(day.byAi / day.total * 100) : 0;
-      document.getElementById('gaugePct').textContent = `${share}%`;
-      document.getElementById('gaugeText').textContent = day.total ? `${day.byAi} of ${day.total} today` : 'No messages today';
-      document.getElementById('gaugeArc').style.strokeDashoffset = 326.7 * (1 - share / 100);
-      document.getElementById('stat-approve').textContent = pending.needs_approval || 0;
-      document.getElementById('stat-urgent').textContent = pending.urgent || 0;
-      document.getElementById('stat-human').textContent = pending.human_requested || 0;
+      ringDay = data.day || {};
+      ringWaiting = pending;
+      renderRing();
       const badgeCount = (pending.needs_approval || 0) + (pending.urgent || 0) + (pending.human_requested || 0);
       const badge = document.getElementById('queueBadge');
       badge.textContent = badgeCount;
@@ -1063,7 +1072,7 @@
     document.querySelectorAll('#queueChips .chip').forEach(c => c.setAttribute('aria-pressed', (c.dataset.tier || null) === queueFilterTier));
     const auto = queueFilterTier === 'auto';
     // The AI already answered these, so there is nothing to select or dismiss.
-    const shown = auto ? messages.filter(m => m.tier === 'auto')
+    const shown = auto ? messages.filter(m => ringKind(m) === 'auto')
       : pendingOf(messages).filter(m => !queueFilterTier || m.tier === queueFilterTier);
     const groups = byConversation(shown);
     document.getElementById('bulkBar').style.display = auto || !groups.length ? 'none' : '';
@@ -1098,6 +1107,93 @@
   addEventListener('message', (e) => { if (e.origin === location.origin && e.data === 'conversation-changed') loadQueue(); });
 
   // ---- Overview ----
+  // The ring: what guests wrote in the last 24 hours, by how it was handled.
+  // The colors were checked for color blindness; keep this order.
+  const RING = [
+    { kind: 'auto', name: 'Answered by your agent', color: '#e4f56b' },
+    { kind: 'urgent', name: 'Urgent', color: '#ff7f6e' },
+    { kind: 'needs_approval', name: 'Needs approval', color: '#a6f5c0' },
+    { kind: 'human_requested', name: 'Wants a person', color: '#6fb4e8' },
+  ];
+  const RING_LENGTH = 2 * Math.PI * 52;
+  let ringDay = {}, ringWaiting = {}, ringOpen = null;
+  const ringKind = (m) => ['auto', 'itinerary', 'booking'].includes(m.tier) ? 'auto' : ['urgent', 'human_requested'].includes(m.tier) ? m.tier : 'needs_approval';
+
+  for (const { kind, name, color } of RING) {
+    const part = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+    for (const [k, v] of Object.entries({ cx: 60, cy: 60, r: 52, class: 'part', 'data-kind': kind, 'stroke-dasharray': `0 ${RING_LENGTH}` })) part.setAttribute(k, v);
+    part.style.stroke = color;
+    part.append(document.createElementNS('http://www.w3.org/2000/svg', 'title'));
+    part.firstChild.textContent = name;
+    part.addEventListener('click', () => openRing(ringOpen === kind ? null : kind));
+    document.getElementById('ring').append(part);
+  }
+
+  function openRing(kind, byKeyboard) {
+    const from = ringOpen;
+    ringOpen = kind;
+    renderRing();
+    // The button that was pressed is gone, so keyboard users land on what replaced it.
+    if (byKeyboard) document.querySelector(kind ? '.ring-back' : `.line-btn[data-kind="${from}"]`).focus({ preventScroll: true });
+  }
+
+  function renderRing() {
+    const total = RING.reduce((sum, r) => sum + (ringDay[r.kind] || 0), 0);
+    const parts = RING.filter(r => ringDay[r.kind]);
+    // The round ends stick out, so each part leaves room for them. A tiny part
+    // still gets enough length to be seen and clicked.
+    const gap = parts.length > 1 ? 15 : 0;
+    const least = gap + 4;
+    const lengths = new Map(parts.map(r => [r.kind, ringDay[r.kind] / total * RING_LENGTH]));
+    const small = parts.filter(r => lengths.get(r.kind) < least);
+    const shrink = (RING_LENGTH - small.length * least) / (RING_LENGTH - small.reduce((sum, r) => sum + lengths.get(r.kind), 0));
+    for (const r of parts) lengths.set(r.kind, small.includes(r) ? least : lengths.get(r.kind) * shrink);
+    let start = gap / 2;
+    for (const { kind } of RING) {
+      const el = document.querySelector(`#ring [data-kind="${kind}"]`);
+      const length = lengths.get(kind) || 0;
+      el.style.display = length ? '' : 'none';
+      el.setAttribute('stroke-dasharray', `${Math.max(0, length - gap)} ${RING_LENGTH}`);
+      el.setAttribute('stroke-dashoffset', -start);
+      el.classList.toggle('on', ringOpen === kind);
+      el.classList.toggle('off', !!ringOpen && ringOpen !== kind);
+      start += length;
+    }
+    const count = ringDay[ringOpen || 'auto'] || 0;
+    document.getElementById('ringNumber').textContent = total ? `${Math.round(count / total * 100)}%` : '0';
+    document.getElementById('ringText').textContent = !total ? 'messages' : ringOpen ? `${count} of ${total}` : 'by your agent';
+    renderRingInfo();
+  }
+
+  function renderRingInfo() {
+    const box = document.getElementById('ringInfo');
+    const row = RING.find(r => r.kind === ringOpen);
+    if (!row) {
+      box.innerHTML = RING.map(r => `
+        <button class="line-btn" data-kind="${r.kind}">
+          <i class="dot" style="background: ${r.color}"></i><span>${r.name}</span>
+          <small>${ringWaiting[r.kind] ? `${ringWaiting[r.kind]} waiting` : ''}</small><b>${ringDay[r.kind] || 0}</b>
+        </button>`).join('');
+      box.querySelectorAll('button').forEach(b => b.addEventListener('click', (e) => openRing(b.dataset.kind, !e.detail)));
+      return;
+    }
+    const waiting = ringWaiting[row.kind] || 0;
+    const since = Date.now() - 864e5;
+    // What waits comes first, then the newest.
+    const latest = latestQueueMessages
+      .filter(m => m.role === 'guest' && ringKind(m) === row.kind && (m.approval_status === 'pending' || new Date(m.created_at) > since))
+      .sort((a, b) => (b.approval_status === 'pending') - (a.approval_status === 'pending') || new Date(b.created_at) - new Date(a.created_at)).slice(0, 2);
+    const day = ringDay[row.kind] || 0;
+    box.innerHTML = `
+      <button class="ring-back" aria-label="Close ${row.name}"><i class="dot" style="background: ${row.color}"></i>${row.name}${icon('close')}</button>
+      <p>${day} ${day === 1 ? 'message' : 'messages'}${row.kind === 'auto' ? '' : waiting ? `, ${waiting} waiting in total` : ', none waiting'}</p>
+      ${latest.map(m => `<button class="ring-msg" data-conversation="${escapeHtml(m.conversation_id)}"><span>${escapeHtml(inEnglish(m))}</span><small>${escapeHtml(languageName(m.guest_language) || '')}</small></button>`).join('')}
+      ${latest.length ? '<button class="ring-open">See all in the inbox</button>' : ''}`;
+    box.querySelector('.ring-back').addEventListener('click', (e) => openRing(null, !e.detail));
+    box.querySelectorAll('.ring-msg').forEach(b => b.addEventListener('click', () => openConversation(b.dataset.conversation)));
+    box.querySelector('.ring-open')?.addEventListener('click', () => filterQueueByTier(row.kind));
+  }
+
   function renderOverviewWaiting(messages) {
     const groups = byConversation(pendingOf(messages));
     const n = groups.length;

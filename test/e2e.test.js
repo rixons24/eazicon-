@@ -372,6 +372,10 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
     assert.equal(aiCalls.length, 0);
     const q = (await call('GET', `/dashboard/hotels/${hotelId}/queue`, null, token)).body;
     const pending = q.messages.filter(m => m.approval_status === 'pending').map(m => m.content_original);
+    const { rows: wrote } = await db.query("SELECT COUNT(*)::int AS n FROM messages m JOIN conversations c ON c.id = m.conversation_id WHERE c.hotel_id = $1 AND m.role = 'guest' AND m.created_at > NOW() - INTERVAL '24 hours'", [hotelId]);
+    assert.deepEqual(Object.keys(q.day).filter(k => !['auto', 'needs_approval', 'urgent', 'human_requested'].includes(k)), []);
+    assert.ok(q.day.urgent >= 1);
+    assert.equal(Object.values(q.day).reduce((a, b) => a + b, 0), wrote[0].n);
     for (const m of ['Can I bring my dog?', 'Can I have a late checkout?', 'There is a fire in my room']) assert.ok(pending.includes(m), m);
   });
 
