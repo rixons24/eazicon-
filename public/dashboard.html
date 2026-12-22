@@ -92,6 +92,14 @@
   .gauge circle { stroke: #2b4c66; }
   .gauge .part { stroke-linecap: round; cursor: pointer; transition: stroke-dasharray .5s var(--ease), stroke-dashoffset .5s var(--ease), opacity .16s ease-out, stroke-width .16s ease-out; }
   .gauge .part.off { opacity: .3; }
+  .gauge.main { cursor: pointer; }
+  .gauge.main .part:not([data-kind=auto]) { opacity: 0; pointer-events: none; }
+  .slider { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 3px; border-radius: 22px; background: #153c58; font-size: 14px; font-weight: 500; }
+  .slider::before { content: ''; position: absolute; inset: 3px 50% 3px 3px; border-radius: 19px; background: var(--citrus); transition: transform .24s var(--ease); }
+  .slider.right::before { transform: translateX(100%); }
+  .slider button { position: relative; min-height: 38px; padding: 0 11px; border-radius: 19px; transition: color .16s ease-out; }
+  .slider button[aria-pressed=true] { color: var(--navy); }
+  .slider :focus-visible { outline-color: var(--mint); }
   .gauge .part.on { stroke-width: 14; }
   .gauge div { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
   .gauge strong { font-size: 46px; font-weight: 600; letter-spacing: -.05em; line-height: 1; }
@@ -101,6 +109,9 @@
   .line-btn { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto 24px; gap: 12px; align-items: center; width: 100%; min-height: 49px; border-top: 1px solid #2b4c66; font-size: 16px; text-align: left; }
   .line-btn b { font-size: 18px; font-weight: 600; text-align: right; font-variant-numeric: tabular-nums; }
   .line-btn small, .ring-info p { font-size: 14px; color: #bcd0dc; }
+  .big-row { display: grid; grid-template-columns: 12px minmax(0, 1fr) auto; gap: 12px; align-items: center; width: 100%; min-height: 100px; border-top: 1px solid #2b4c66; text-align: left; }
+  .big-row small { display: block; font-size: 14px; color: #bcd0dc; }
+  .big-row b { font-size: 34px; font-weight: 600; letter-spacing: -.04em; }
   .dot { width: 12px; height: 12px; border-radius: 6px; }
   .ring-back { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 44px; border-top: 1px solid #2b4c66; font-weight: 600; text-align: left; }
   .ring-back .icon { margin-left: auto; }
@@ -213,9 +224,9 @@
 
   @media (hover: hover) and (pointer: fine) {
     .tab-btn:not(.active):hover, .chip:not([aria-pressed=true]):hover { background: #d5e8f0; }
-    .gauge .part:hover { stroke-width: 14; }
+    .gauge .part:hover, .gauge.main:hover .part { stroke-width: 14; }
     .ring-msg:hover { background: #1d4763; }
-    .line-btn:hover > span:nth-child(2), .ring-open:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    .line-btn:hover > span:nth-child(2), .big-row:hover > span, .ring-open:hover { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
     .ask:hover b, .conv button:hover b { color: var(--navy-soft); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
   }
 </style>
@@ -256,8 +267,10 @@
       <div class="notice" id="planNotice" hidden><b></b><button class="btn small" onclick="openPlan()">See your plan</button></div>
       <div class="over">
         <div class="box dark">
-          <h3>Last 24 hours</h3>
-          <div class="gauge">
+          <div class="row"><h3>Last 24 hours</h3>
+            <div class="slider" id="ringSlider" role="group" aria-label="What the ring shows"><button aria-pressed="true">Main</button><button aria-pressed="false">Details</button></div>
+          </div>
+          <div class="gauge" id="gauge">
             <svg viewBox="0 0 120 120" aria-hidden="true" id="ring"><circle cx="60" cy="60" r="52"/></svg>
             <div><strong id="ringNumber"></strong><span id="ringText"></span></div>
           </div>
@@ -730,6 +743,7 @@
       const activeTab = document.querySelector('.tab-btn.active')?.dataset.tab;
       openConversationId = null;
       ringOpen = null;
+      ringSplit = false;
       showThread();
       for (const kind in FORMS) { FORMS[kind].items = []; editItem(kind, null); }
       switchTab(activeTab || 'overview');
@@ -1116,7 +1130,7 @@
     { kind: 'human_requested', name: 'Wants a person', color: '#6fb4e8' },
   ];
   const RING_LENGTH = 2 * Math.PI * 52;
-  let ringDay = {}, ringWaiting = {}, ringOpen = null;
+  let ringDay = {}, ringWaiting = {}, ringOpen = null, ringSplit = false;
   const ringKind = (m) => ['auto', 'itinerary', 'booking'].includes(m.tier) ? 'auto' : ['urgent', 'human_requested'].includes(m.tier) ? m.tier : 'needs_approval';
 
   for (const { kind, name, color } of RING) {
@@ -1125,9 +1139,19 @@
     part.style.stroke = color;
     part.append(document.createElementNS('http://www.w3.org/2000/svg', 'title'));
     part.firstChild.textContent = name;
-    part.addEventListener('click', () => openRing(ringOpen === kind ? null : kind));
+    part.addEventListener('click', (e) => { if (ringSplit) { e.stopPropagation(); openRing(ringOpen === kind ? null : kind); } });
     document.getElementById('ring').append(part);
   }
+
+  // Two layers: the main ring shows your agent's share, the details ring splits
+  // everything by type. The slider or a click on the main ring switches.
+  function splitRing(on) {
+    ringSplit = on;
+    ringOpen = null;
+    renderRing();
+  }
+  document.querySelectorAll('#ringSlider button').forEach((b, i) => b.addEventListener('click', () => splitRing(i === 1)));
+  document.getElementById('gauge').addEventListener('click', () => { if (!ringSplit) splitRing(true); });
 
   function openRing(kind, byKeyboard) {
     const from = ringOpen;
@@ -1143,7 +1167,7 @@
     // The round ends stick out, so each part leaves room for them. A tiny part
     // still gets enough length to be seen and clicked.
     const gap = parts.length > 1 ? 15 : 0;
-    const least = gap + 4;
+    const least = ringSplit ? gap + 4 : 0;
     const lengths = new Map(parts.map(r => [r.kind, ringDay[r.kind] / total * RING_LENGTH]));
     const small = parts.filter(r => lengths.get(r.kind) < least);
     const shrink = (RING_LENGTH - small.length * least) / (RING_LENGTH - small.reduce((sum, r) => sum + lengths.get(r.kind), 0));
@@ -1162,11 +1186,26 @@
     const count = ringDay[ringOpen || 'auto'] || 0;
     document.getElementById('ringNumber').textContent = total ? `${Math.round(count / total * 100)}%` : '0';
     document.getElementById('ringText').textContent = !total ? 'messages' : ringOpen ? `${count} of ${total}` : 'by your agent';
-    renderRingInfo();
+    document.getElementById('gauge').classList.toggle('main', !ringSplit);
+    const slider = document.getElementById('ringSlider');
+    slider.classList.toggle('right', ringSplit);
+    slider.querySelectorAll('button').forEach((b, i) => b.setAttribute('aria-pressed', ringSplit === (i === 1)));
+    renderRingInfo(total);
   }
 
-  function renderRingInfo() {
+  function renderRingInfo(total) {
     const box = document.getElementById('ringInfo');
+    if (!ringSplit) {
+      const agent = ringDay.auto || 0;
+      const waiting = RING.reduce((sum, r) => sum + (r.kind === 'auto' ? 0 : ringWaiting[r.kind] || 0), 0);
+      box.innerHTML = `
+        <button class="big-row"><i class="dot" style="background: ${RING[0].color}"></i><span>Your agent<small>answered by itself</small></span><b>${agent}</b></button>
+        <button class="big-row"><i class="dot" style="background: #58788f"></i><span>Your team<small>${waiting ? `${waiting} waiting` : 'nothing waiting'}</small></span><b>${total - agent}</b></button>`;
+      const [first, second] = box.querySelectorAll('button');
+      first.addEventListener('click', (e) => { splitRing(true); openRing('auto', !e.detail); });
+      second.addEventListener('click', (e) => { splitRing(true); if (!e.detail) document.querySelector('.line-btn').focus({ preventScroll: true }); });
+      return;
+    }
     const row = RING.find(r => r.kind === ringOpen);
     if (!row) {
       box.innerHTML = RING.map(r => `
