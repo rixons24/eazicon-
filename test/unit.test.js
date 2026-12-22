@@ -166,3 +166,11 @@ test('Swahili lines guests always see are hand-written and match the English in 
   assert.equal(await fixedLine('Hello', 'sw'), null);
   assert.equal(await fixedLine('Let me check on that and get back to you shortly.', 'de'), null);
 });
+
+test('the AI gets a calendar with the right weekdays', () => {
+  const { calendar } = require('../src/services/bookings');
+  const text = calendar('2026-12-20');
+  assert.match(text, /^Today is Sunday 2026-12-20\. /);
+  assert.match(text, /Wednesday 2026-12-23.*Friday 2026-12-25.*Friday 2027-01-01/);
+  assert.equal((text.match(/\d{4}-\d{2}-\d{2}/g) || []).length, 15);
+});

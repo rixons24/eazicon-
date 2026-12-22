@@ -13,6 +13,14 @@ const MAX_PENDING = 10; // per conversation
 
 const today = () => new Intl.DateTimeFormat('en-CA', { timeZone: TIMEZONE }).format(new Date());
 
+// Models are bad at working out weekdays, so they get a calendar to read from.
+function calendar(from = today(), days = 15) {
+  const day = (n) => new Date(Date.parse(`${from}T00:00:00Z`) + n * 86400000);
+  const line = (d) => `${d.toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' })} ${d.toISOString().slice(0, 10)}`;
+  const list = Array.from({ length: days - 1 }, (_, i) => line(day(i + 1)));
+  return `Today is ${line(day(0))}. Coming days: ${list.join(', ')}. Read weekdays from this list, never work them out. A weekday with or without "next" or "this" means the first one after today.`;
+}
+
 // YYYY-MM-DD, a real day, from today up to about a year ahead.
 function validDate(value, extraDays = 0) {
   if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
@@ -232,6 +240,6 @@ async function answerBooking({ bookingId, accountId, status, note, force, toGues
 }
 
 module.exports = {
-  today, validDate, validCheckOut, validPeople, summary, publicOperator, loadBookable, cleanAi, draftFromAi,
+  today, calendar, validDate, validCheckOut, validPeople, summary, publicOperator, loadBookable, cleanAi, draftFromAi,
   buildPayload, createBooking, answerBooking, requestLine, thanksLine, staffLine,
 };
