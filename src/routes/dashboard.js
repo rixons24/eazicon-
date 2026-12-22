@@ -339,7 +339,7 @@ router.get('/hotels/:hotelId/queue', async (req, res) => {
     `SELECT m.*, c.guest_session, c.guest_language, c.channel, c.ai_paused
      FROM messages m
      JOIN conversations c ON c.id = m.conversation_id
-     WHERE c.hotel_id = $1 AND m.role = 'guest'
+     WHERE c.hotel_id = $1 AND m.role IN ('guest', 'note')
      ORDER BY m.created_at DESC LIMIT 100`,
     [hotel.id]
   );

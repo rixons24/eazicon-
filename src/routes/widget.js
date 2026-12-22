@@ -240,13 +240,17 @@ router.post('/itinerary', loadHotel, async (req, res) => {
   // operator for. Worth a human's attention: it's a signal for what to
   // partner with next, and there might be an option that just isn't in the
   // system yet that staff know about off the top of their head.
+  // Saved with role 'note': staff see it in their queue, but it is never
+  // sent back to the guest's chat (conversation-history only returns guest,
+  // agent and staff rows). It used to be saved as a guest message, so the
+  // widget showed this English line as if the guest had written it.
   if (unmatchedInterests.length && sessionId) {
     try {
       const { id: conversationId } = await ensureConversation(req.hotel.id, sessionId, 'web');
       const noteEn = `Guest asked about activities with no matching operator on file: ${unmatchedInterests.join(', ')}.`;
       await query(
         `INSERT INTO messages (id, conversation_id, role, content_original, content_english, tier, approval_status, created_at)
-         VALUES ($1, $2, 'guest', $3, $4, 'needs_approval', 'pending', NOW())`,
+         VALUES ($1, $2, 'note', $3, $4, 'needs_approval', 'pending', NOW())`,
         [nanoid(12), conversationId, noteEn, noteEn]
       );
     } catch (e) {

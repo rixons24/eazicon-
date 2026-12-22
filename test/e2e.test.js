@@ -335,6 +335,18 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
     assert.equal((await call('GET', '/dashboard/contact-messages', null, owner)).body.open, 4);
   });
 
+  await t.test('trip planner: a note for staff never shows in the guest chat', async () => {
+    const r = await call('POST', '/itinerary', { hotelId, sessionId: 'n1', interests: ['nightlife'], guestLanguage: 'ru' });
+    assert.equal(r.status, 200);
+    assert.ok(r.body.emptyMessage);
+    const h = await (await fetch(`${base}/conversation-history?hotelId=${hotelId}&sessionId=n1`)).json();
+    assert.ok(!h.messages.some(m => /no matching operator/.test(m.content_original)));
+    const q = await call('GET', `/dashboard/hotels/${hotelId}/queue`, null, token);
+    const note = q.body.messages.find(m => m.guest_session === 'n1');
+    assert.equal(note.role, 'note');
+    assert.match(note.content_english, /no matching operator on file: nightlife/);
+  });
+
   await t.test('AI outage: guest gets a holding reply and staff get the message', async () => {
     aiDown = true;
     const r = await say('Can I bring my dog?', 's2');
