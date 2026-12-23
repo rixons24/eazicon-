@@ -182,7 +182,7 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-
 @media (max-width:700px){.say2{padding:12px 16px}.pair{grid-template-columns:minmax(0,1fr);min-height:216px}.pair .guest2{justify-self:start;max-width:88%}.pair .desk{justify-self:end;max-width:88%}}
 /* header: on scroll the links fade and the logo and buttons pull in to one small bar */
 .top{position:sticky;top:-8px;z-index:40;pointer-events:none;overflow-x:clip;overflow-y:visible}.top>*{pointer-events:auto}.top .act{position:relative}
-.brand,.act,.nav,.bar,.burger,.act .plain,.brand span{transition:transform .38s cubic-bezier(.3,.9,.3,1),opacity .2s ease-out,visibility 0s}
+.brand,.act,.nav,.bar,.burger,.act .plain,.brand svg{transition:transform .38s cubic-bezier(.3,.9,.3,1),opacity .2s ease-out,visibility 0s}
 .top>.bar{position:absolute;left:50%;top:14px;height:64px;border-radius:32px;background:#fff;box-shadow:0 10px 34px rgba(10,46,74,.16);opacity:0;transform:translateX(-50%) scaleX(1.25);pointer-events:none}
 .tight .bar{opacity:1;transform:translateX(-50%)}
 .tight .nav,.tight .burger{opacity:0;visibility:hidden;transition:transform .38s cubic-bezier(.3,.9,.3,1),opacity .14s ease-out,visibility 0s .14s}.tight .nav{transform:scale(.94)}
@@ -190,8 +190,8 @@ html{-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;text-
 html{scroll-padding-top:100px}.trip{scroll-margin-top:-100px}.go .panel{padding-top:clamp(84px,11svh,104px)}
 @media (max-width:900px){.act .plain{display:inline-flex;position:absolute;right:100%;top:0;padding:0 16px;opacity:0;visibility:hidden}.tight .act .plain{opacity:1;visibility:visible}}
 @media (max-width:700px){.top{top:0}.top>.bar{top:6px;height:60px}}
-/* only the symbol stays in the small bar */
-.tight .brand span{opacity:0;transform:translateX(-10px)}
+/* only the word stays in the small bar */
+.tight .brand svg{opacity:0;transform:translateX(10px) scale(.8)}
 /* the example reads like a chat: the guest's message, then the reply under it on the other side */
 .big{gap:clamp(20px,3.6svh,38px)}.big h1{font-size:clamp(44px,min(8vw,11.5svh),120px)}
 .pair{grid-template-columns:minmax(0,1fr);width:min(720px,100%);min-height:168px;gap:8px}.pair .say2{font-size:clamp(16px,1.3vw,18px)}.pair .guest2{justify-self:start;max-width:90%}.pair .desk{justify-self:end;max-width:90%}
@@ -261,12 +261,12 @@ burger.addEventListener('click',()=>setMenu(menu.hidden));
 menu.addEventListener('click',e=>{if(e.target.closest('a'))setMenu(false)});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!menu.hidden){setMenu(false);burger.focus()}});
 // header: measured from the real sizes, so it fits any screen; only transforms move
-const head=$('.top'),brand=$('.brand'),act=$('.act'),start=$('.go1'),signin=$('.act .plain'),pill=$('.bar');let tight=false;
+const head=$('.top'),brand=$('.brand'),act=$('.act'),word=$('.brand span'),start=$('.go1'),signin=$('.act .plain'),pill=$('.bar');let tight=false;
 const pull=()=>{
   head.classList.toggle('tight',tight);
-  const logo=44,w=20+logo+(innerWidth>900?16:28)+signin.offsetWidth+(innerWidth>900?8:0)+start.offsetWidth+8,mid=head.offsetWidth/2;
+  const logo=word.offsetWidth,skip=brand.offsetWidth-logo,w=26+logo+(innerWidth>900?16:28)+signin.offsetWidth+(innerWidth>900?8:0)+start.offsetWidth+8,mid=head.offsetWidth/2;
   pill.style.width=w+'px';
-  brand.style.transform=tight?`translateX(${mid-w/2+20-brand.offsetLeft}px)`:'';
+  brand.style.transform=tight?`translateX(${mid-w/2+26-skip-brand.offsetLeft}px)`:'';
   act.style.transform=tight?`translateX(${mid+w/2-8-(act.offsetLeft+start.offsetLeft+start.offsetWidth)}px)`:'';
 };
 const watch=()=>{const now=tight?scrollY>40:scrollY>90;if(now!==tight){tight=now;if(tight)setMenu(false);pull()}};
