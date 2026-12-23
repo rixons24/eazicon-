@@ -30,4 +30,16 @@ async function loadHotel(req, res, next) {
   next();
 }
 
-module.exports = { requireAuth, loadHotel };
+// The person who runs Eazicon, not a hotel. An account id rather than an email
+// address, because sign-up does not check that an email belongs to someone.
+function isOwner(req) {
+  return !!process.env.OWNER_ACCOUNT_ID && req.account.accountId === process.env.OWNER_ACCOUNT_ID;
+}
+
+// For everyone else these pages don't exist.
+function requireOwner(req, res, next) {
+  if (!isOwner(req)) return res.status(404).json({ error: 'not found' });
+  next();
+}
+
+module.exports = { requireAuth, requireOwner, isOwner, loadHotel };

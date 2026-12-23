@@ -55,7 +55,7 @@ be enabled without it.
 ## Contact page
 
 Messages are saved in `contact_messages`. Set `OWNER_ACCOUNT_ID` to your own
-account id to read them under Website messages in the dashboard.
+account id to read them at `/admin`, under Messages.
 
 ## Plans
 
@@ -63,6 +63,8 @@ Prices live in `public/pricing.js`, which every page and the server read. The
 price follows the number of rooms. New hotels get a free month (`trial`).
 
 Hotels can't put themselves on a paid plan. Choosing one records a request.
+The owner (`OWNER_ACCOUNT_ID`) sees every hotel at `/admin` and can start a plan
+or add free days there. The same from the command line:
 Run `npm run set-plan` to list requests with their rooms and price, and
 `npm run set-plan -- <hotelId> standard` to activate one after payment, or
 `premium` when it includes spoken replies. `free` is only for hotels that signed

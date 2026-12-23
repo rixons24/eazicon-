@@ -7,6 +7,7 @@ const authRoutes = require('./routes/auth');
 const widgetRoutes = require('./routes/widget');
 const dashboardRoutes = require('./routes/dashboard');
 const publicRoutes = require('./routes/public');
+const adminRoutes = require('./routes/admin');
 const whatsappRoutes = require('./routes/whatsapp');
 const contactRoutes = require('./routes/contact');
 
@@ -53,6 +54,8 @@ app.use('/webhooks/whatsapp', whatsappRoutes);  // GET/POST /webhooks/whatsapp/:
 // API router which 404s (it has no root handler).
 app.get('/dashboard', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'dashboard.html')));
 app.use('/dashboard', dashboardRoutes);
+app.get('/admin', (req, res) => res.sendFile(path.join(__dirname, '..', 'public', 'admin.html')));
+app.use('/admin', adminRoutes);        // Eazicon's owner only
 
 // ---- Frontend static files ----
 // The landing page, signup, contact, onboarding all live in /public. Express
