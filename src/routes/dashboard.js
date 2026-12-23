@@ -1,7 +1,7 @@
 const asyncRouter = require('../asyncRouter');
 const { nanoid } = require('nanoid');
 const { query } = require('../db/pool');
-const { requireAuth } = require('../middleware/auth');
+const { requireAuth, requireOwner, isOwner } = require('../middleware/auth');
 const guestProfile = require('../services/guestProfile');
 const translate = require('../services/translate');
 const { answerBooking } = require('../services/bookings');
@@ -28,22 +28,14 @@ router.get('/hotels', async (req, res) => {
   res.json({ hotels, isOwner: isOwner(req) });
 });
 
-// The person who runs Eazicon, not a hotel. An account id rather than an email
-// address, because sign-up does not check that an email belongs to someone.
-function isOwner(req) {
-  return !!process.env.OWNER_ACCOUNT_ID && req.account.accountId === process.env.OWNER_ACCOUNT_ID;
-}
-
 // GET /dashboard/contact-messages — what visitors wrote on the contact page
-router.get('/contact-messages', async (req, res) => {
-  if (!isOwner(req)) return res.status(404).json({ error: 'not found' });
+router.get('/contact-messages', requireOwner, async (req, res) => {
   const { rows } = await query('SELECT * FROM contact_messages ORDER BY (handled_at IS NOT NULL), created_at DESC LIMIT 200');
   const { rows: open } = await query('SELECT COUNT(*)::int AS n FROM contact_messages WHERE handled_at IS NULL');
   res.json({ messages: rows, open: open[0].n });
 });
 
-router.post('/contact-messages/:id/done', async (req, res) => {
-  if (!isOwner(req)) return res.status(404).json({ error: 'not found' });
+router.post('/contact-messages/:id/done', requireOwner, async (req, res) => {
   const { rowCount } = await query('UPDATE contact_messages SET handled_at = COALESCE(handled_at, NOW()) WHERE id = $1', [req.params.id]);
   if (!rowCount) return res.status(404).json({ error: 'not found' });
   res.json({ ok: true });

@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Admin | Eazicon</title>
+<meta name="theme-color" content="#e7f2f7">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="/app.css">
+<style>
+  .app { max-width: 1312px; margin: 0 auto; padding: 0 max(16px, 1.8vw) 64px; }
+  .icon { width: 20px; height: 20px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 18px 0 30px; }
+  .top > div { display: flex; align-items: center; gap: 8px; }
+  .top .btn { white-space: nowrap; }
+  @media (max-width: 380px) { .top .brand { gap: 6px; font-size: 19px; } .top .btn { padding: 0 12px; } .top > div { gap: 6px; } }
+  .badge { min-width: 22px; padding: 1px 6px; border-radius: 11px; background: var(--citrus); color: var(--navy); font-size: 13px; font-weight: 600; text-align: center; }
+  .head { display: flex; align-items: end; justify-content: space-between; gap: 16px; flex-wrap: wrap; margin-bottom: 22px; }
+  .slider { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 28px; background: var(--card); font-weight: 500; }
+  .slider::before { content: ''; position: absolute; inset: 4px 50% 4px 4px; border-radius: 24px; background: var(--navy); transition: transform .24s var(--ease); }
+  .slider.right::before { transform: translateX(100%); }
+  .slider button { position: relative; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 20px; border-radius: 23px; transition: color .16s ease-out; }
+  .slider [aria-pressed=true] { color: #fff; }
+
+  /* The four numbers are also the filters of the list */
+  .sum { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(0, 1.7fr); gap: 12px; margin-bottom: 34px; }
+  .num { display: flex; flex-direction: column; justify-content: space-between; gap: 14px; min-height: 140px; padding: 20px 22px; border-radius: 30px; background: var(--card); text-align: left; transition: transform .12s ease-out, box-shadow .16s ease-out; }
+  .num:active { transform: scale(.98); }
+  .num span { font-weight: 500; line-height: 1.25; }
+  .num div { display: flex; align-items: baseline; justify-content: space-between; gap: 4px 10px; flex-wrap: wrap; }
+  .num b { font-size: 46px; font-weight: 600; letter-spacing: -.05em; line-height: 1; }
+  .num small { font-size: 14px; color: var(--muted); }
+  .num[aria-pressed=true] { box-shadow: inset 0 0 0 2.5px var(--navy); }
+  .num.todo { background: var(--citrus); }
+  .num.todo small, .num.good small { color: var(--navy); }
+  .num.good { background: var(--mint); }
+  .chart { grid-column: 3; grid-row: 1 / 3; display: flex; flex-direction: column; background: var(--navy); color: #fff; border-radius: 30px; padding: 22px 24px 18px; min-width: 0; }
+  .chart p { font-weight: 500; }
+  .chart strong { font-size: 46px; font-weight: 600; letter-spacing: -.05em; line-height: 1.15; }
+  .chart small { font-size: 14px; color: #bcd0dc; }
+  .bars { flex: 1; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); min-height: 110px; margin-top: 12px; }
+  .bars button { display: flex; align-items: end; padding: 0 1px; border-radius: 6px; }
+  .bars i { display: block; width: 100%; max-width: 30px; margin: 0 auto; min-height: 3px; border-radius: 5px 5px 0 0; background: #6f93ab; transition: background-color .14s ease-out; }
+  .bars [aria-pressed=true] i { background: var(--citrus); }
+  .bars :focus-visible { outline-color: var(--mint); }
+  .ends { display: flex; justify-content: space-between; margin-top: 8px; }
+  @media (max-width: 900px) { .sum { grid-template-columns: repeat(2, minmax(0, 1fr)); } .chart { grid-column: 1 / -1; grid-row: auto; min-height: 270px; } }
+
+  .find { display: flex; align-items: center; justify-content: space-between; gap: 12px 20px; flex-wrap: wrap; margin-bottom: 14px; }
+  .find .input { width: min(320px, 100%); background-color: var(--card); }
+  .rows { display: grid; gap: 8px; }
+  .hotel { display: grid; grid-template-columns: minmax(0, 1.6fr) 200px 130px 150px 20px; gap: 16px; align-items: center; width: 100%; min-height: 78px; padding: 12px 22px 12px 26px; border-radius: 26px; background: var(--card); text-align: left; transition: background-color .16s ease-out; }
+  .hotel b { display: block; font-size: 18px; font-weight: 600; letter-spacing: -.02em; }
+  .hotel b, .hotel .mail { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hotel small { display: block; font-size: 14px; color: var(--muted); }
+  .hotel .fig { font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; padding: 4px 13px; border-radius: 15px; background: var(--page); font-size: 14px; font-weight: 600; white-space: nowrap; }
+  .pill.good { background: var(--mint); }
+  .pill.todo { background: var(--citrus); }
+  .pill.bad { background: #f8e3e0; color: #8f241d; }
+  @media (max-width: 820px) {
+    .hotel { grid-template-columns: minmax(0, 1fr) auto; gap: 8px 12px; padding: 16px 18px 16px 20px; }
+    .hotel .icon { display: none; }
+    .hotel > :nth-child(4) { text-align: right; }
+  }
+  @media (max-width: 560px) { .find .input { width: 100%; } }
+  .empty { padding: 40px 24px; border-radius: 30px; background: var(--card); color: var(--muted); text-align: center; }
+
+  .note { padding: 22px 26px; border-radius: 30px; background: var(--card); overflow-wrap: anywhere; }
+  .note.done { background: transparent; box-shadow: inset 0 0 0 1.5px #c3d7e1; }
+  .note p { white-space: pre-wrap; margin: 10px 0 16px; }
+  .note .acts { display: flex; flex-wrap: wrap; gap: 8px; }
+
+  /* One hotel, opened from the right */
+  dialog { position: fixed; inset: 0 0 0 auto; width: min(500px, 100%); height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: var(--page); color: var(--navy); overscroll-behavior: contain; }
+  dialog[open] { animation: slide .28s var(--ease); }
+  dialog::backdrop { background: rgba(10, 46, 74, .5); }
+  @keyframes slide { from { transform: translateX(60px); opacity: 0; } }
+  .in { display: grid; gap: 12px; padding: 20px max(16px, env(safe-area-inset-right)) max(24px, env(safe-area-inset-bottom)) 16px; }
+  .in-head { display: flex; justify-content: space-between; align-items: start; gap: 14px; padding: 4px 4px 6px 8px; }
+  .in-head h2 { margin: 10px 0 4px; }
+  .in-head a { overflow-wrap: anywhere; color: var(--muted); }
+  .close { display: grid; place-items: center; width: 48px; height: 48px; flex: none; border-radius: 24px; background: var(--card); }
+  .in .card { border-radius: 26px; padding: 20px 22px; }
+  .in h3 { font-size: 18px; margin-bottom: 14px; }
+  .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .trio b { display: block; font-size: 32px; font-weight: 600; letter-spacing: -.045em; line-height: 1.1; }
+  .trio small, .line small { font-size: 14px; color: var(--muted); }
+  .line { display: flex; justify-content: space-between; align-items: center; gap: 14px; min-height: 42px; border-top: 1px solid var(--line); }
+  .line:first-of-type { border-top: 0; }
+  .seg { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 4px; padding: 4px; margin-bottom: 18px; border-radius: 26px; background: var(--page); }
+  .seg button { min-height: 44px; padding: 0 2px; white-space: nowrap; border-radius: 22px; font-size: 15px; font-weight: 500; transition: background-color .16s ease-out, color .16s ease-out; }
+  .seg [aria-pressed=true] { background: var(--navy); color: #fff; }
+  .result { margin-bottom: 16px; }
+  .result b { font-weight: 600; }
+  .switch { margin-bottom: 16px; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .num:not([aria-pressed=true]):hover { box-shadow: inset 0 0 0 2px #9fbccb; }
+    .hotel:hover { background: #f5fafc; }
+    .hotel:hover b { text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1px; }
+    .bars button:hover i { background: var(--mint); }
+    .close:hover, .seg button:not([aria-pressed=true]):hover { background: #d5e8f0; }
+  }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-next" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol></svg>
+
+<div class="app" id="app" hidden>
+  <header class="top">
+    <a href="/admin" class="brand" aria-label="Eazicon admin"><img src="/logo.svg" alt=""><span>Admin</span></a>
+    <div>
+      <a class="btn white small" href="/dashboard">My hotel</a>
+      <button class="btn white small" id="signout">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <div class="head">
+      <h1 id="title">Your hotels</h1>
+      <div class="slider" id="views">
+        <button data-view="hotels" aria-pressed="true">Hotels</button>
+        <button data-view="messages" aria-pressed="false">Messages <b class="badge" id="unread" hidden></b></button>
+      </div>
+    </div>
+
+    <section id="hotels">
+      <div class="sum">
+        <button class="num" data-filter="all"></button>
+        <button class="num" data-filter="wants"></button>
+        <button class="num" data-filter="ending"></button>
+        <button class="num" data-filter="paying"></button>
+        <div class="chart">
+          <p id="chartName"></p>
+          <div><strong id="chartNumber"></strong> <small id="chartNote"></small></div>
+          <div class="bars" id="bars"></div>
+          <div class="ends"><small id="firstDay"></small><small>Today</small></div>
+        </div>
+      </div>
+      <div class="find">
+        <h2 id="listName"></h2>
+        <input class="input" type="search" id="search" placeholder="Find a hotel or email" aria-label="Find a hotel or email">
+      </div>
+      <div class="rows" id="rows"></div>
+    </section>
+
+    <section id="messages" hidden><div class="rows" id="notes"></div></section>
+  </main>
+</div>
+<p class="page" id="problem" role="alert" hidden></p>
+
+<dialog id="hotel" aria-labelledby="hotelName"></dialog>
+
+<script src="/pricing.js"></script>
+<script>
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const many = (n, one, more = `${one}s`) => `${n.toLocaleString('en')} ${n === 1 ? one : more}`;
+  const DAY = 86400000;
+  const token = localStorage.getItem('ezicon_token');
+  if (!token) location.replace('/signin');
+
+  let hotels = [];
+  let days = [];
+  let filter = 'all';
+  let pickedDay = null;
+  let form = null; // the plan being chosen for the open hotel
+
+  function signOut() {
+    for (const key of ['ezicon_token', 'ezicon_email', 'ezicon_hotel_id']) localStorage.removeItem(key);
+    location.href = '/signin';
+  }
+  $('signout').addEventListener('click', signOut);
+
+  async function api(path, method = 'GET', body) {
+    const res = await fetch(path, { method, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }, body: body && JSON.stringify(body) });
+    if (res.status === 401) { signOut(); throw new Error('Please sign in again.'); }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw Object.assign(new Error(data.error || 'Something went wrong. Please try again.'), { status: res.status });
+    return data;
+  }
+
+  // ---- What the numbers mean ----
+  const paying = (h) => h.plan === 'standard' || h.plan === 'premium';
+  const daysLeft = (h) => h.trial_ends_at ? Math.ceil((new Date(h.trial_ends_at) - Date.now()) / DAY) : null;
+  const FILTERS = {
+    all: { name: 'All hotels', has: () => true, empty: 'No hotels yet.' },
+    wants: { name: 'Want the plan', has: (h) => !!h.requested_plan, empty: 'No hotel is waiting for the plan.' },
+    ending: { name: 'Free month ending', has: (h) => h.plan === 'trial' && daysLeft(h) <= 7, empty: 'No free month ends in the next 7 days.' },
+    paying: { name: 'Paying', has: paying, empty: 'No paying hotels yet.' },
+  };
+  function status(h) {
+    if (paying(h)) return ['good', 'Paying'];
+    if (h.requested_plan) return ['todo', 'Wants the plan'];
+    if (h.plan !== 'trial') return ['', 'Limited'];
+    const left = daysLeft(h);
+    if (left <= 0) return ['bad', 'Free month ended'];
+    return [left <= 7 ? 'todo' : '', `${many(left, 'free day')} left`];
+  }
+  const pill = (h) => { const [kind, text] = status(h); return `<span class="pill ${kind}">${text}</span>`; };
+  const price = (h) => h.price ? `$${h.price} a ${h.plan_choice.yearly ? 'year' : 'month'}` : h.plan_choice ? 'Price to agree' : 'Price not known';
+  const date = (d) => new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
+  const dayName = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  function ago(d) {
+    if (!d) return 'No guests yet';
+    const min = Math.floor((Date.now() - new Date(d)) / 60000);
+    if (min < 60) return min < 2 ? 'Just now' : `${min} min ago`;
+    if (min < 1440) return `${many(Math.floor(min / 60), 'hour')} ago`;
+    return min < 43200 ? `${many(Math.floor(min / 1440), 'day')} ago` : date(d);
+  }
+
+  // ---- The page ----
+  function render() {
+    const count = (name) => hotels.filter(FILTERS[name].has).length;
+    const fresh = hotels.filter(h => Date.now() - new Date(h.created_at) < 7 * DAY).length;
+    const notes = {
+      all: fresh ? `${fresh} new this week` : '',
+      wants: count('wants') ? 'waiting for you' : '',
+      ending: '7 days or less',
+      paying: `$${Math.round(hotels.reduce((sum, h) => sum + h.monthly, 0)).toLocaleString('en')} a month`,
+    };
+    document.querySelectorAll('.num').forEach(b => {
+      const name = b.dataset.filter;
+      b.innerHTML = `<span>${FILTERS[name].name}</span><div><b>${count(name)}</b><small>${notes[name]}</small></div>`;
+      b.setAttribute('aria-pressed', name === filter);
+      b.classList.toggle('todo', name === 'wants' && count(name) > 0);
+      b.classList.toggle('good', name === 'paying' && count(name) > 0);
+    });
+    renderChart();
+    renderRows();
+  }
+
+  function renderChart() {
+    const totals = days.map((_, i) => hotels.reduce((sum, h) => sum + h.daily[i], 0));
+    const top = Math.max(...totals, 1);
+    $('chartName').textContent = 'Guest messages, all hotels';
+    $('chartNumber').textContent = (pickedDay === null ? totals.reduce((a, b) => a + b, 0) : totals[pickedDay]).toLocaleString('en');
+    $('chartNote').textContent = pickedDay === null ? `in ${days.length} days` : dayName(days[pickedDay]);
+    $('firstDay').textContent = dayName(days[0]);
+    if (!$('bars').children.length) $('bars').innerHTML = days.map((_, i) => `<button data-day="${i}"><i></i></button>`).join('');
+    [...$('bars').children].forEach((b, i) => {
+      b.firstChild.style.height = `${totals[i] / top * 100}%`;
+      b.setAttribute('aria-pressed', i === pickedDay);
+      b.setAttribute('aria-label', `${dayName(days[i])}: ${many(totals[i], 'message')}`);
+    });
+  }
+  const dayOf = (e) => { const b = e.target.closest('[data-day]'); return b ? Number(b.dataset.day) : null; };
+  $('bars').addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') { pickedDay = dayOf(e); renderChart(); } });
+  $('bars').addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') { pickedDay = null; renderChart(); } });
+  $('bars').addEventListener('click', (e) => { pickedDay = dayOf(e); renderChart(); });
+  $('bars').addEventListener('focusin', (e) => { if (e.target.matches(':focus-visible')) { pickedDay = dayOf(e); renderChart(); } });
+  $('bars').addEventListener('focusout', () => { pickedDay = null; renderChart(); });
+
+  function renderRows() {
+    const text = $('search').value.trim().toLowerCase();
+    const found = hotels.filter(h => FILTERS[filter].has(h) && `${h.name} ${h.email}`.toLowerCase().includes(text));
+    $('listName').textContent = FILTERS[filter].name;
+    $('rows').innerHTML = found.map(h => `
+      <button class="hotel" data-id="${esc(h.id)}">
+        <span><b>${esc(h.name)}</b><small class="mail">${esc(h.email)}</small></span>
+        <span>${pill(h)}</span>
+        <span><span class="fig">${h.messages.toLocaleString('en')}</span><small>messages, 30 days</small></span>
+        <span><span>${ago(h.last_guest_at)}</span><small>${h.last_guest_at ? 'last guest' : `joined ${date(h.created_at)}`}</small></span>
+        <svg class="icon" aria-hidden="true"><use href="#i-next"/></svg>
+      </button>`).join('') || `<p class="empty">${text ? 'No hotel or email matches that.' : FILTERS[filter].empty}</p>`;
+  }
+  $('search').addEventListener('input', renderRows);
+  document.querySelector('.sum').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-filter]');
+    if (!b) return;
+    filter = b.dataset.filter === filter ? 'all' : b.dataset.filter;
+    render();
+  });
+  $('rows').addEventListener('click', (e) => { const b = e.target.closest('[data-id]'); if (b) openHotel(b.dataset.id); });
+
+  // ---- One hotel ----
+  const box = $('hotel');
+  function openHotel(id) {
+    const h = hotels.find(x => x.id === id);
+    const wants = paying(h) || !!h.requested_plan;
+    form = {
+      id, days: 14, plan: wants ? 'paid' : h.plan === 'trial' ? 'trial' : 'free',
+      voice: (paying(h) ? h.plan : h.requested_plan) === 'premium',
+      rooms: h.plan_choice?.rooms || '', yearly: !!h.plan_choice?.yearly,
+    };
+    renderHotel();
+    box.showModal();
+    box.scrollTop = 0;
+  }
+
+  function renderHotel(said = '') {
+    const h = hotels.find(x => x.id === form.id);
+    const check = (name, n, text = n) => `<div class="line"><span>${name}</span>${n ? `<b>${text}</b>` : '<small>Not yet</small>'}</div>`;
+    box.innerHTML = `<div class="in">
+      <div class="in-head">
+        <div>${pill(h)}<h2 id="hotelName">${esc(h.name)}</h2><a href="mailto:${encodeURIComponent(h.email)}">${esc(h.email)}</a></div>
+        <button class="close" data-do="close" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      </div>
+      <div class="card"><h3>Last 30 days</h3>
+        <div class="trio">
+          <div><b>${h.messages.toLocaleString('en')}</b><small>guest messages</small></div>
+          <div><b>${h.messages ? `${Math.round(h.by_agent / h.messages * 100)}%` : '–'}</b><small>by their agent</small></div>
+          <div><b>${h.bookings.toLocaleString('en')}</b><small>booking requests</small></div>
+        </div>
+      </div>
+      <form class="card" id="planForm" novalidate><h3>Plan</h3><div id="planBody"></div><p class="status" id="said" role="status"></p></form>
+      <div class="card"><h3>Set-up</h3>
+        ${check('Answers', h.answers)}${check('Rooms', h.rooms)}${check('Tour operators', h.operators)}${check('WhatsApp', h.whatsapp_enabled, 'On')}
+        <div class="line"><span>Joined</span><b>${date(h.created_at)}</b></div>
+      </div>
+      <a class="btn wide" href="/chat/${encodeURIComponent(h.id)}" target="_blank" rel="noopener">Open their guest chat</a>
+    </div>`;
+    renderPlan();
+    if (said) { $('said').className = 'status ok'; $('said').textContent = said; }
+  }
+
+  function renderPlan() {
+    const h = hotels.find(x => x.id === form.id);
+    const on = (yes) => `aria-pressed="${!!yes}"`;
+    const seg = `<div class="seg">${[['trial', 'Free days'], ['paid', 'Paid plan'], ['free', 'Limited']].map(([k, t]) => `<button type="button" data-plan="${k}" ${on(form.plan === k)}>${t}</button>`).join('')}</div>`;
+    const now = paying(h) ? `Now paying: <b>${price(h)}</b>.`
+      : h.plan === 'trial' ? `Free ${daysLeft(h) > 0 ? 'until' : 'month ended on'} <b>${date(h.trial_ends_at)}</b>.` : 'Now on the limited plan.';
+    const body = {
+      trial: () => `<p class="result">${now}</p><div class="seg">${[7, 14, 30].map(n => `<button type="button" data-days="${n}" ${on(form.days === n)}>+${n} days</button>`).join('')}</div>
+        <button class="btn wide">Give ${form.days} more free days</button>`,
+      paid: () => `<p class="result">${now}${h.requested_plan ? ' They asked for the paid plan. Start it once they have paid.' : ''}</p>
+        <div class="field"><label for="rooms">Rooms</label><input id="rooms" type="number" inputmode="numeric" min="1" max="5000" value="${esc(form.rooms)}"></div>
+        <label class="switch"><b>Pays by the year</b><input type="checkbox" id="yearly" ${form.yearly ? 'checked' : ''}><i></i></label>
+        <button class="btn citrus wide" id="planGo"></button>`,
+      free: () => `<p class="result">${now} The limited plan is for hotels that stopped paying: 150 messages a month and one language.</p>
+        <button class="btn warn wide" ${h.plan === 'free' ? 'disabled' : ''}>Move to the limited plan</button>`,
+    };
+    $('planBody').innerHTML = seg + body[form.plan]();
+    paidLabel();
+  }
+  function paidLabel() {
+    const go = $('planGo');
+    if (!go) return;
+    const h = hotels.find(x => x.id === form.id);
+    const verb = paying(h) ? 'Save' : 'Start';
+    const rooms = Number(form.rooms);
+    if (!(rooms >= 1)) { go.textContent = `${verb} the plan`; return; }
+    const cost = EaziconPricing.priceFor({ rooms, yearly: form.yearly, voice: form.voice });
+    go.textContent = `${verb} the plan: ${cost === null ? 'price to agree' : `$${cost} a ${form.yearly ? 'year' : 'month'}`}`;
+  }
+
+  box.addEventListener('click', (e) => {
+    if (e.target === box || e.target.closest('[data-do=close]')) return box.close();
+    const plan = e.target.closest('[data-plan]'), more = e.target.closest('[data-days]');
+    if (!plan && !more) return;
+    if (plan) form.plan = plan.dataset.plan;
+    if (more) form.days = Number(more.dataset.days);
+    $('said').textContent = '';
+    renderPlan();
+    box.querySelector(plan ? `[data-plan=${form.plan}]` : `[data-days="${form.days}"]`).focus({ preventScroll: true });
+  });
+  box.addEventListener('input', (e) => {
+    if (e.target.id === 'rooms') form.rooms = e.target.value;
+    if (e.target.id === 'yearly') form.yearly = e.target.checked;
+    paidLabel();
+  });
+  box.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const { id, plan, days: more } = form;
+    const body = plan === 'trial' ? { plan, days: more } : plan === 'free' ? { plan }
+      : { plan: form.voice ? 'premium' : 'standard', rooms: Number(form.rooms), yearly: form.yearly };
+    const button = box.querySelector('#planBody .btn');
+    button.disabled = true;
+    try {
+      const { hotel } = await api(`/admin/hotels/${encodeURIComponent(id)}/plan`, 'PATCH', body);
+      Object.assign(hotels.find(h => h.id === id), hotel);
+      render();
+      if (form.id === id) renderHotel(plan === 'trial' ? `Done. Free until ${date(hotel.trial_ends_at)}.` : plan === 'free' ? 'Done. The hotel is on the limited plan.' : 'Done. The paid plan is on.');
+    } catch (err) {
+      button.disabled = false;
+      $('said').className = 'status err';
+      $('said').textContent = err.message;
+    }
+  });
+
+  // ---- Messages from the website ----
+  async function loadNotes() {
+    const data = await api('/dashboard/contact-messages');
+    $('unread').textContent = data.open;
+    $('unread').hidden = !data.open;
+    $('notes').innerHTML = data.messages.map(m => `
+      <article class="note ${m.handled_at ? 'done' : ''}">
+        <h3>${esc(m.name)}</h3>
+        <small class="muted">${[m.property, m.topic, m.email, date(m.created_at)].filter(Boolean).map(esc).join(' · ')}</small>
+        <p>${esc(m.message)}</p>
+        <div class="acts">
+          <a class="btn pale small" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Your message to Eazicon')}">Reply by email</a>
+          ${m.handled_at ? '<span class="pill good" style="align-self:center">Done</span>' : `<button class="btn small" data-done="${esc(m.id)}">Mark as done</button>`}
+        </div>
+      </article>`).join('') || '<p class="empty">No messages from the website yet.</p>';
+  }
+  $('notes').addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-done]');
+    if (!b) return;
+    b.disabled = true;
+    try { await api(`/dashboard/contact-messages/${encodeURIComponent(b.dataset.done)}/done`, 'POST'); await loadNotes(); } catch { b.disabled = false; }
+  });
+
+  function show(view) {
+    const messages = view === 'messages';
+    $('hotels').hidden = messages;
+    $('messages').hidden = !messages;
+    $('title').textContent = messages ? 'Website messages' : 'Your hotels';
+    $('views').classList.toggle('right', messages);
+    document.querySelectorAll('[data-view]').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+    history.replaceState(null, '', messages ? '#messages' : location.pathname);
+  }
+  $('views').addEventListener('click', (e) => { const b = e.target.closest('[data-view]'); if (b) show(b.dataset.view); });
+
+  (async () => {
+    try {
+      ({ hotels, days } = await api('/admin/hotels'));
+      render();
+      show(location.hash === '#messages' ? 'messages' : 'hotels');
+      $('app').hidden = false;
+      await loadNotes();
+    } catch (e) {
+      if (!$('app').hidden) return console.error(e);
+      if (e.status === 404) return location.replace('/dashboard'); // a hotel, not the owner
+      $('problem').textContent = e.status ? e.message : "Couldn't reach the server. Check your connection and refresh the page.";
+      $('problem').hidden = false;
+    }
+  })();
+</script>
+</body>
+</html>

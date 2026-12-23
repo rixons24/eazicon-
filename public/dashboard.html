@@ -25,6 +25,7 @@
   .badge { display: inline-block; min-width: 22px; padding: 1px 6px; border-radius: 11px; background: var(--citrus); color: var(--navy); font-size: 13px; font-weight: 600; text-align: center; }
   .app-right .btn, .btn.small { white-space: nowrap; flex: none; }
   .app-right .btn .icon { display: none; }
+  .btn .badge { background: var(--navy); color: #fff; }
   .app-right .tab-btn { background: var(--card); padding: 0 18px; flex: none; }
   .app-right .tab-btn.active { background: var(--navy); }
   @media (max-width: 700px) {
@@ -41,6 +42,7 @@
     .app-right span { display: none; }
     .app-right .tab-btn, .app-right .btn { padding: 0 12px; }
     .app-right .btn .icon { display: block; }
+    .app-right .btn .badge { display: none; }
   }
 
   .tab-panel { display: none; }
@@ -233,7 +235,7 @@
 </head>
 <body>
 
-<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3M15 8l4 4-4 4M19 12H10"/></symbol><symbol id="i-overview" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.500-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h5l1.500 2.500h3L15 13h5"/></symbol><symbol id="i-bookings" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol><symbol id="i-rooms" viewBox="0 0 24 24"><path d="M3 18v-11M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.500" r="1.500"/></symbol><symbol id="i-knowledge" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/></symbol><symbol id="i-operators" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></symbol><symbol id="i-guests" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c.5-4 3-6 6-6s5.500 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c1.800.8 2.800 2.600 3 5.500"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/></symbol><symbol id="i-mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.500l8 6 8-6"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c.6-4 3.400-6 7-6s6.400 2 7 6"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4L3 19h18zM12 10v4M12 16.700v.1"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 15L15.500 4.500l4 4L9 19l-5 1z"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.400-4.200A8 8 0 1 1 8.600 18.700z"/></symbol></svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol><symbol id="i-out" viewBox="0 0 24 24"><path d="M10 4H7a3 3 0 0 0-3 3v10a3 3 0 0 0 3 3h3M15 8l4 4-4 4M19 12H10"/></symbol><symbol id="i-overview" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></symbol><symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13l2.500-8h11L20 13v5a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 13h5l1.500 2.500h3L15 13h5"/></symbol><symbol id="i-bookings" viewBox="0 0 24 24"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></symbol><symbol id="i-rooms" viewBox="0 0 24 24"><path d="M3 18v-11M3 14h18v4M21 14v-2a3 3 0 0 0-3-3h-7v5"/><circle cx="7" cy="10.500" r="1.500"/></symbol><symbol id="i-knowledge" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v18H7a2 2 0 0 1-2-2zM5 18a2 2 0 0 1 2-2h12"/></symbol><symbol id="i-operators" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M15.500 8.500l-2 5-5 2 2-5z"/></symbol><symbol id="i-guests" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.500"/><path d="M3 20c.5-4 3-6 6-6s5.500 2 6 6M16 5a3.500 3.500 0 0 1 0 6.500M18 14.500c1.800.8 2.800 2.600 3 5.500"/></symbol><symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 8h9M19 8h1M4 16h1M11 16h9"/><circle cx="16" cy="8" r="2.500"/><circle cx="8" cy="16" r="2.500"/></symbol><symbol id="i-admin" viewBox="0 0 24 24"><path d="M4 20V9l8-5 8 5v11M4 20h16M9 20v-5h6v5M9 11h.01M15 11h.01"/></symbol><symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12.500l4.500 4.500L19 7.500"/></symbol><symbol id="i-person" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.500"/><path d="M5 20c.6-4 3.400-6 7-6s6.400 2 7 6"/></symbol><symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4L3 19h18zM12 10v4M12 16.700v.1"/></symbol><symbol id="i-pencil" viewBox="0 0 24 24"><path d="M5 15L15.500 4.500l4 4L9 19l-5 1z"/></symbol><symbol id="i-arrow" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol><symbol id="i-web" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.500"/><path d="M3.500 12h17M12 3.500c5 5 5 12 0 17M12 3.500c-5 5-5 12 0 17"/></symbol><symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 20l1.400-4.200A8 8 0 1 1 8.600 18.700z"/></symbol></svg>
 
 <div id="appShell" class="app" hidden>
   <header class="app-top">
@@ -249,9 +251,9 @@
       <button class="tab-btn" data-tab="knowledge"><svg class="icon" aria-hidden="true"><use href="#i-knowledge"/></svg><span>Knowledge</span></button>
       <button class="tab-btn" data-tab="operators"><svg class="icon" aria-hidden="true"><use href="#i-operators"/></svg><span>Operators</span></button>
       <button class="tab-btn" data-tab="guests"><svg class="icon" aria-hidden="true"><use href="#i-guests"/></svg><span>Guests</span></button>
-      <button class="tab-btn" data-tab="contact" id="contactTab" style="display:none;"><svg class="icon" aria-hidden="true"><use href="#i-mail"/></svg><span>Website</span><b class="badge" id="contactBadge" style="display:none;">0</b></button>
     </nav>
     <div class="app-right">
+      <a class="btn citrus small" id="adminLink" href="/admin" aria-label="Eazicon admin" hidden><svg class="icon" aria-hidden="true"><use href="#i-admin"/></svg><span>Admin</span><b class="badge" id="adminBadge" hidden>0</b></a>
       <button class="tab-btn" data-tab="settings"><svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span></button>
       <button class="btn white small" id="signoutBtn" onclick="handleSignout()" aria-label="Sign out"><svg class="icon" aria-hidden="true"><use href="#i-out"/></svg><span>Sign out</span></button>
     </div>
@@ -457,18 +459,6 @@
         <button class="btn white small" onclick="loadBookings()">Refresh</button>
       </div>
       <div id="bookingList"></div>
-    </section>
-
-    <!-- Website messages (Eazicon owner only) -->
-    <section class="tab-panel" id="tab-contact">
-      <div class="panel-head">
-        <div>
-          <h2>Website messages</h2>
-          <p>What visitors wrote on the Eazicon contact page. Only you can see this, hotels can't.</p>
-        </div>
-        <button class="btn white small" onclick="loadContactMessages()">Refresh</button>
-      </div>
-      <div id="contactList"></div>
     </section>
 
     <!-- Guest insights -->
@@ -710,8 +700,7 @@
       const data = await res.json();
       HOTELS = data.hotels || [];
       if (data.isOwner) {
-        document.getElementById('contactTab').style.display = '';
-        loadContactMessages();
+        showAdminLink();
       }
       if (!HOTELS.length) {
         document.querySelector('main.content').innerHTML =
@@ -760,7 +749,6 @@
     else if (name === 'operators') loadItems('operator');
     else if (name === 'bookings') loadBookings();
     else if (name === 'rooms') loadItems('room');
-    else if (name === 'contact') loadContactMessages();
     else if (name === 'guests') loadGuestInsights();
     else if (name === 'settings') loadSettings();
     else if (name === 'queue') loadQueue();
@@ -790,34 +778,15 @@
     if (document.querySelector('.tab-btn.active')?.dataset.tab !== 'bookings') loadBookings();
   }
 
-  // ---- Website messages (Eazicon owner only) ----
-  async function loadContactMessages() {
+  // The owner of Eazicon gets a way to the admin page, with the unread website messages.
+  async function showAdminLink() {
+    document.getElementById('adminLink').hidden = false;
     try {
-      const res = await api('/dashboard/contact-messages');
-      if (!res.ok) throw new Error('Could not load website messages');
-      const data = await res.json();
-      const badge = document.getElementById('contactBadge');
-      badge.textContent = data.open;
-      badge.style.display = data.open ? 'inline-block' : 'none';
-      const list = document.getElementById('contactList');
-      if (!list) return;
-      list.innerHTML = data.messages.length ? data.messages.map(m => `
-        <div class="kb-item">
-          <div class="q">${escapeHtml(m.name)}${m.handled_at ? ' <span class="booking-status confirmed">Done</span>' : ''}</div>
-          <div class="a">${escapeHtml(m.email)}${m.property ? ` · ${escapeHtml(m.property)}` : ''} · ${new Date(m.created_at).toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</div>
-          ${m.topic ? `<div class="a"><strong>${escapeHtml(m.topic)}</strong></div>` : ''}
-          <div class="a" style="white-space: pre-wrap; overflow-wrap: anywhere;">${escapeHtml(m.message)}</div>
-          <div class="item-actions">
-            <a class="btn pale small" style="text-decoration: none;" href="mailto:${encodeURIComponent(m.email)}?subject=${encodeURIComponent('Your message to Eazicon')}">Reply by email</a>
-            ${m.handled_at ? '' : `<button class="btn pale small" onclick="contactDone('${escapeHtml(m.id)}')">Mark as done</button>`}
-          </div>
-        </div>`).join('') : '<div class="list-empty">No messages yet.</div>';
+      const { open } = await (await api('/dashboard/contact-messages')).json();
+      const badge = document.getElementById('adminBadge');
+      badge.textContent = open;
+      badge.hidden = !open;
     } catch (e) { console.error(e); }
-  }
-
-  async function contactDone(id) {
-    await api(`/dashboard/contact-messages/${id}/done`, { method: 'POST' });
-    loadContactMessages();
   }
 
   // ---- Rooms, answers, first questions and operators ----

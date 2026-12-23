@@ -342,6 +342,37 @@ test('guest and plan flows', { skip: !DATABASE_URL && 'TEST_DATABASE_URL not set
     assert.equal((await call('GET', '/dashboard/contact-messages', null, owner)).body.open, 4);
   });
 
+  await t.test('admin: only the owner sees every hotel and changes plans', async () => {
+    const owner = require('jsonwebtoken').sign({ accountId: 'owner-id' }, 'test');
+    const url = `/admin/hotels/${hotelId}/plan`;
+    const saved = (await db.query('SELECT plan, plan_choice, requested_plan, trial_started_at FROM hotels WHERE id = $1', [hotelId])).rows[0];
+    assert.equal((await call('GET', '/admin/hotels')).status, 401);
+    assert.equal((await call('GET', '/admin/hotels', null, token)).status, 404); // a hotel
+    assert.equal((await call('PATCH', url, { plan: 'standard', rooms: 10 }, token)).status, 404);
+
+    const list = (await call('GET', '/admin/hotels', null, owner)).body;
+    const mine = list.hotels.find(h => h.id === hotelId);
+    assert.equal(list.days.length, 14);
+    assert.equal(mine.daily.length, 14);
+    assert.ok(mine.messages > 0 && mine.daily.at(-1) + mine.daily.at(-2) === mine.messages);
+    for (const secret of ['password_hash', 'api_key', 'whatsapp_access_token']) assert.ok(!(secret in mine));
+
+    const change = async (body) => (await call('PATCH', url, body, owner)).body.hotel;
+    const daysFree = (h) => Math.round((new Date(h.trial_ends_at) - Date.now()) / 86400000);
+    let h = await change({ plan: 'standard', rooms: 20, yearly: true });
+    assert.deepEqual([h.plan, h.price, h.requested_plan], ['standard', 490, null]);
+    assert.equal(Math.round(h.monthly), 41);
+    assert.equal(daysFree(await change({ plan: 'trial', days: 7 })), 7);   // from today
+    assert.equal(daysFree(await change({ plan: 'trial', days: 14 })), 21); // added to what is left
+    assert.equal((await change({ plan: 'free' })).plan, 'free');
+    for (const bad of [{ plan: 'gold' }, { plan: 'standard' }, { plan: 'trial', days: 0 }, { plan: 'trial', days: '7' }, {}]) {
+      assert.equal((await call('PATCH', url, bad, owner)).status, 400);
+    }
+    assert.equal((await call('PATCH', '/admin/hotels/nobody/plan', { plan: 'free' }, owner)).status, 404);
+    await db.query('UPDATE hotels SET plan = $2, plan_choice = $3, requested_plan = $4, trial_started_at = $5 WHERE id = $1',
+      [hotelId, saved.plan, saved.plan_choice, saved.requested_plan, saved.trial_started_at]);
+  });
+
   await t.test('trip planner: a note for staff never shows in the guest chat', async () => {
     const r = await call('POST', '/itinerary', { hotelId, sessionId: 'n1', interests: ['nightlife'], guestLanguage: 'ru' });
     assert.equal(r.status, 200);
